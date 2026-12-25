@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-25T18:07:18.656213+00:00",
+  "generated_at_utc": "2026-12-25T18:19:30.211896+00:00",
   "archived_runs_count": 2,
   "archived_runs": [
     "20261225_1200",
@@ -14,51 +14,51 @@
     "n_matched": 18,
     "by_model": {
       "ml_blend": {
-        "rmse_c": 2.0,
-        "mae_c": 1.68,
-        "bias_c": -0.92,
+        "rmse_c": 2.05,
+        "mae_c": 1.74,
+        "bias_c": -0.98,
         "n": 18
       },
       "ecmwf_ifs": {
-        "rmse_c": 1.88,
-        "mae_c": 1.48,
-        "bias_c": -0.88,
+        "rmse_c": 1.85,
+        "mae_c": 1.42,
+        "bias_c": -0.93,
         "n": 18
       },
       "ecmwf_aifs": {
-        "rmse_c": 2.29,
-        "mae_c": 1.89,
-        "bias_c": 0.17,
+        "rmse_c": 2.26,
+        "mae_c": 1.84,
+        "bias_c": 0.12,
         "n": 18
       },
       "icon": {
-        "rmse_c": 1.23,
-        "mae_c": 0.93,
-        "bias_c": 0.13,
+        "rmse_c": 1.2,
+        "mae_c": 0.87,
+        "bias_c": 0.07,
         "n": 18
       },
       "gfs": {
-        "rmse_c": 2.96,
-        "mae_c": 2.23,
-        "bias_c": 0.56,
+        "rmse_c": 2.88,
+        "mae_c": 2.17,
+        "bias_c": 0.51,
         "n": 18
       },
       "gem": {
-        "rmse_c": 3.01,
-        "mae_c": 2.25,
-        "bias_c": -1.59,
+        "rmse_c": 3.02,
+        "mae_c": 2.29,
+        "bias_c": -1.65,
         "n": 18
       },
       "raw_ens_mean": {
-        "rmse_c": 2.0,
-        "mae_c": 1.55,
-        "bias_c": -0.32,
+        "rmse_c": 1.96,
+        "mae_c": 1.5,
+        "bias_c": -0.38,
         "n": 18
       },
       "climatology": {
-        "rmse_c": 6.14,
-        "mae_c": 5.62,
-        "bias_c": -5.62,
+        "rmse_c": 6.19,
+        "mae_c": 5.67,
+        "bias_c": -5.67,
         "n": 18
       }
     },
@@ -97,11 +97,11 @@
         "station": "New Delhi (Safdarjung)",
         "ist_label": "25 Dec 23:30 IST",
         "lead_hours": 6,
-        "imd_obs_c": 16.0,
+        "imd_obs_c": 17.0,
         "ml_pred_c": 14.8,
         "ifs_pred_c": 17.3,
-        "err_c": -1.2,
-        "source": "IMD/AAI Synoptic METAR"
+        "err_c": -2.2,
+        "source": "IEM:VIDD"
       },
       {
         "station": "Jammu",
