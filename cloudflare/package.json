@@ -1,0 +1,13 @@
+{
+  "name": "nw-india-weather-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cf build",
+    "deploy": "cf deploy"
+  },
+  "devDependencies": {
+    "cf": "latest",
+    "wrangler": "latest"
+  }
+}

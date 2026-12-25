@@ -8,6 +8,8 @@ __pycache__/
 .env
 nwindweather-cloudflare.zip
 cloudflare/public/
+cloudflare/node_modules/
+cloudflare/.cloudflare/
 
 # Ignore bulky historical NWP training archives & feature matrices,
 # but KEEP the compact runtime models + 30-day live verification ledger (~37 MB total)

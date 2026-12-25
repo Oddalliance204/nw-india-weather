@@ -29,12 +29,15 @@ LEDGER_DIR = DATA_DIR / "predictions" / "ledger"
 
 
 def archive_forecast_snapshot(f3h: pd.DataFrame) -> str:
-    """Freeze a live 7-day forecast run into the permanent verification ledger."""
+    """Freeze a live 7-day forecast run immutably into the permanent verification ledger."""
     ensure_dirs()
     LEDGER_DIR.mkdir(parents=True, exist_ok=True)
     init_utc = pd.to_datetime(f3h["init_time_utc"].iloc[0], utc=True)
     tag = init_utc.strftime("%Y%m%d_%H%M")
     out_path = LEDGER_DIR / f"pred_{tag}.parquet"
+    if out_path.exists():
+        logger.info("Frozen forecast snapshot %s already exists (immutable); skipping overwrite.", out_path.name)
+        return tag
 
     keep = [
         "station_id",

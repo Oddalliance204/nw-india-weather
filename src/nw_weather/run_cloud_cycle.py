@@ -16,12 +16,35 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta, timezone
 
+import pandas as pd
+
+from nw_weather.config import DATA_DIR
 from nw_weather.export_static import export_static_bundle
 from nw_weather.inference.predict_7d import run_live_inference
 from nw_weather.ingest.forecasts_live import fetch_live_forecasts
 from nw_weather.ingest.imd_client import fetch_imd_snapshot
 from nw_weather.ingest.observations import fetch_observations
 from nw_weather.ingest.station_truth import refresh_recent_station_truth
+
+
+def _refresh_observations_incremental(days: int = 16) -> pd.DataFrame:
+    """Fetch last N days of 3h observations and merge into obs_3h.parquet without erasing history."""
+    obs_path = DATA_DIR / "observations" / "obs_3h.parquet"
+    existing = pd.read_parquet(obs_path) if obs_path.exists() else pd.DataFrame()
+    start_nd = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
+    recent = fetch_observations(start_date=start_nd, batch_size=5, force=True)
+    if existing.empty:
+        return recent
+    existing["valid_time_utc"] = pd.to_datetime(existing["valid_time_utc"], utc=True)
+    recent["valid_time_utc"] = pd.to_datetime(recent["valid_time_utc"], utc=True)
+    merged = (
+        pd.concat([existing, recent], ignore_index=True)
+        .drop_duplicates(subset=["station_id", "valid_time_utc"], keep="last")
+        .sort_values(["station_id", "valid_time_utc"])
+        .reset_index(drop=True)
+    )
+    merged.to_parquet(obs_path, index=False)
+    return merged
 
 
 def main() -> None:
@@ -35,10 +58,9 @@ def main() -> None:
     st_df = refresh_recent_station_truth(days=16)
     logging.info("Station-truth archive ready: %d rows across %d stations", len(st_df), st_df["station_id"].nunique() if not st_df.empty else 0)
 
-    logging.info("=== [3/6] Fetching last 16 days of 3-hourly observations for causal context & verification ===")
-    start_16d = (datetime.now(timezone.utc) - timedelta(days=16)).strftime("%Y-%m-%d")
-    obs_df = fetch_observations(start_date=start_16d, batch_size=5, force=True)
-    logging.info("Recent observations ready: %d rows", len(obs_df))
+    logging.info("=== [3/6] Merging last 16 days of 3-hourly observations into historical obs archive ===")
+    obs_df = _refresh_observations_incremental(days=16)
+    logging.info("Observations archive ready: %d rows", len(obs_df))
 
     logging.info("=== [4/6] Fetching live 5-model 7-day forecasts + upper-air WD diagnostics ===")
     surf, upper = fetch_live_forecasts(batch_size=5)
