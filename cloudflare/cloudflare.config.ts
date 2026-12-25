@@ -12,7 +12,7 @@ export default defineConfig({
         enabled: true,
       },
     },
-    bindings: {
+    env: {
       ASSETS: bindings.assets(),
     },
     assets: {
