@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nw-weather"
+version = "0.1.0"
+description = "NW India 7-Day 3-Hourly Multi-Model Ensemble Weather Forecasting & Live IMD Dashboard"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pyarrow",
+    "scipy",
+    "scikit-learn>=1.8",
+    "lightgbm>=4.6",
+    "xgboost>=3.0",
+    "joblib>=1.4",
+    "httpx",
+    "pyyaml",
+    "fastapi",
+    "uvicorn",
+    "duckdb",
+    "xarray",
+    "zarr",
+    "fsspec",
+    "aiohttp",
+    "requests",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

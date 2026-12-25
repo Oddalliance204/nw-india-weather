@@ -1,0 +1,282 @@
+# 25 Curated NW India Stations across 4 Climatic Sub-Regions
+# Includes official IMD WMO IDs and IMD/AAI Airport ICAO IDs for live synoptic observations.
+
+stations:
+  # --- 1. Indo-Gangetic Plains (9 stations) ---
+  - station_id: IN_DEL_SAF
+    name: New Delhi (Safdarjung)
+    state: Delhi
+    sub_region: igp
+    lat: 28.5844
+    lon: 77.2031
+    elevation_m: 216
+    imd_id: "42182"
+    icao_id: "VIDD"
+    is_major_city: true
+
+  - station_id: IN_CHD
+    name: Chandigarh
+    state: Chandigarh
+    sub_region: igp
+    lat: 30.7333
+    lon: 76.7794
+    elevation_m: 321
+    imd_id: "42105"
+    icao_id: "VICG"
+    is_major_city: true
+
+  - station_id: IN_ASR
+    name: Amritsar
+    state: Punjab
+    sub_region: igp
+    lat: 31.6340
+    lon: 74.8723
+    elevation_m: 234
+    imd_id: "42071"
+    icao_id: "VIAR"
+    is_major_city: true
+
+  - station_id: IN_LDH
+    name: Ludhiana
+    state: Punjab
+    sub_region: igp
+    lat: 30.9010
+    lon: 75.8573
+    elevation_m: 247
+    imd_id: "42099"
+    icao_id: "VILD"
+    is_major_city: true
+
+  - station_id: IN_PTA
+    name: Patiala
+    state: Punjab
+    sub_region: igp
+    lat: 30.3398
+    lon: 76.3869
+    elevation_m: 251
+    imd_id: "42101"
+    icao_id: ""
+    is_major_city: false
+
+  - station_id: IN_AMB
+    name: Ambala
+    state: Haryana
+    sub_region: igp
+    lat: 30.3782
+    lon: 76.7767
+    elevation_m: 272
+    imd_id: "42103"
+    icao_id: "VIAM"
+    is_major_city: false
+
+  - station_id: IN_HSR
+    name: Hisar
+    state: Haryana
+    sub_region: igp
+    lat: 29.1492
+    lon: 75.7217
+    elevation_m: 215
+    imd_id: "42131"
+    icao_id: "VIHR"
+    is_major_city: true
+
+  - station_id: IN_AGR
+    name: Agra
+    state: Uttar Pradesh
+    sub_region: igp
+    lat: 27.1767
+    lon: 78.0081
+    elevation_m: 169
+    imd_id: "42261"
+    icao_id: "VIAG"
+    is_major_city: true
+
+  - station_id: IN_BEK
+    name: Bareilly
+    state: Uttar Pradesh
+    sub_region: igp
+    lat: 28.3670
+    lon: 79.4304
+    elevation_m: 173
+    imd_id: "42189"
+    icao_id: "VIBY"
+    is_major_city: false
+
+  # --- 2. Thar Desert & Semi-Arid Rajasthan (7 stations) ---
+  - station_id: IN_JAI
+    name: Jaipur
+    state: Rajasthan
+    sub_region: thar
+    lat: 26.9124
+    lon: 75.7873
+    elevation_m: 431
+    imd_id: "42348"
+    icao_id: "VIJP"
+    is_major_city: true
+
+  - station_id: IN_JDH
+    name: Jodhpur
+    state: Rajasthan
+    sub_region: thar
+    lat: 26.2389
+    lon: 73.0243
+    elevation_m: 224
+    imd_id: "42339"
+    icao_id: "VIJO"
+    is_major_city: true
+
+  - station_id: IN_JSA
+    name: Jaisalmer
+    state: Rajasthan
+    sub_region: thar
+    lat: 26.9157
+    lon: 70.9083
+    elevation_m: 225
+    imd_id: "42328"
+    icao_id: "VIJR"
+    is_major_city: true
+
+  - station_id: IN_BKN
+    name: Bikaner
+    state: Rajasthan
+    sub_region: thar
+    lat: 28.0229
+    lon: 73.3119
+    elevation_m: 224
+    imd_id: "42165"
+    icao_id: "VIBK"
+    is_major_city: true
+
+  - station_id: IN_BMR
+    name: Barmer
+    state: Rajasthan
+    sub_region: thar
+    lat: 25.7521
+    lon: 71.3967
+    elevation_m: 194
+    imd_id: "42435"
+    icao_id: ""
+    is_major_city: false
+
+  - station_id: IN_KOT
+    name: Kota
+    state: Rajasthan
+    sub_region: thar
+    lat: 25.2138
+    lon: 75.8648
+    elevation_m: 274
+    imd_id: "42452"
+    icao_id: "VIKO"
+    is_major_city: true
+
+  - station_id: IN_UDR
+    name: Udaipur
+    state: Rajasthan
+    sub_region: thar
+    lat: 24.5854
+    lon: 73.7125
+    elevation_m: 598
+    imd_id: "42543"
+    icao_id: "VAUD"
+    is_major_city: true
+
+  # --- 3. Western Himalayan Foothills & Mid-Hills (5 stations) ---
+  - station_id: IN_DDN
+    name: Dehradun
+    state: Uttarakhand
+    sub_region: foothills
+    lat: 30.3165
+    lon: 78.0322
+    elevation_m: 682
+    imd_id: "42111"
+    icao_id: "VIDN"
+    is_major_city: true
+
+  - station_id: IN_IXJ
+    name: Jammu
+    state: Jammu & Kashmir
+    sub_region: foothills
+    lat: 32.7266
+    lon: 74.8570
+    elevation_m: 327
+    imd_id: "42056"
+    icao_id: "VIJU"
+    is_major_city: true
+
+  - station_id: IN_SLV
+    name: Shimla
+    state: Himachal Pradesh
+    sub_region: foothills
+    lat: 31.1048
+    lon: 77.1734
+    elevation_m: 2202
+    imd_id: "42083"
+    icao_id: "VISM"
+    is_major_city: true
+
+  - station_id: IN_DHM
+    name: Dharamshala
+    state: Himachal Pradesh
+    sub_region: foothills
+    lat: 32.2190
+    lon: 76.3234
+    elevation_m: 1457
+    imd_id: "42062"
+    icao_id: "VIGG"
+    is_major_city: true
+
+  - station_id: IN_MKT
+    name: Mukteshwar
+    state: Uttarakhand
+    sub_region: foothills
+    lat: 29.4604
+    lon: 79.6558
+    elevation_m: 2311
+    imd_id: "42147"
+    icao_id: ""
+    is_major_city: false
+
+  # --- 4. High Himalayas & Trans-Himalaya (4 stations) ---
+  - station_id: IN_SXR
+    name: Srinagar
+    state: Jammu & Kashmir
+    sub_region: high_himalaya
+    lat: 34.0837
+    lon: 74.7973
+    elevation_m: 1587
+    imd_id: "42027"
+    icao_id: "VISR"
+    is_major_city: true
+
+  - station_id: IN_IXL
+    name: Leh
+    state: Ladakh
+    sub_region: high_himalaya
+    lat: 34.1526
+    lon: 77.5771
+    elevation_m: 3506
+    imd_id: "42016"
+    icao_id: "VILH"
+    is_major_city: true
+
+  - station_id: IN_KUU
+    name: Bhuntar (Kullu)
+    state: Himachal Pradesh
+    sub_region: high_himalaya
+    lat: 31.8767
+    lon: 77.1544
+    elevation_m: 1096
+    imd_id: "42075"
+    icao_id: "VIBR"
+    is_major_city: false
+
+  - station_id: IN_JSH
+    name: Joshimath
+    state: Uttarakhand
+    sub_region: high_himalaya
+    lat: 30.5506
+    lon: 79.5660
+    elevation_m: 1875
+    imd_id: "42117"
+    icao_id: ""
+    is_major_city: false

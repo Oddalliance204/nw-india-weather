@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NW India Weather — 7-Day 3-Hourly Multi-Model Forecast & IMD Monitor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --surface-subtle: #f4f4f5;
+      --ink: #111111;
+      --ink-muted: #52525b;
+      --ink-faint: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #18181b;
+      --grid-line: #ececee;
+      --band-fill: rgba(37, 99, 235, 0.13);
+      --map-filter: grayscale(35%) contrast(1.06) brightness(1.03);
+    }
+    html.ink-dark {
+      --bg: #0a0a0a;
+      --surface: #121212;
+      --surface-subtle: #1a1a1a;
+      --ink: #f4f4f5;
+      --ink-muted: #a1a1aa;
+      --ink-faint: #71717a;
+      --border: #27272a;
+      --border-strong: #f4f4f5;
+      --grid-line: #222225;
+      --band-fill: rgba(96, 165, 250, 0.16);
+      --map-filter: grayscale(70%) invert(90%) contrast(0.95) brightness(0.75);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .panel-subtle {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+    .btn:hover { background: var(--surface-subtle); border-color: var(--border-strong); }
+    .btn-solid {
+      border: 1px solid var(--border-strong);
+      background: var(--border-strong);
+      color: var(--surface);
+    }
+    .btn-solid:hover { opacity: 0.88; }
+    .tab-btn {
+      border-bottom: 2px solid transparent;
+      color: var(--ink-muted);
+      padding: 0.6rem 0.25rem;
+      font-weight: 500;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.tab-active {
+      border-bottom-color: var(--ink);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .leaflet-container { background: var(--surface-subtle); font-family: inherit; }
+    .leaflet-tile-pane { filter: var(--map-filter); }
+    .leaflet-tooltip {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      border-radius: 4px;
+    }
+    .tag {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 3px;
+    }
+    .tag-alert {
+      border: 1px solid var(--border-strong);
+      background: var(--border-strong);
+      color: var(--surface);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <!-- Masthead -->
+  <header class="sticky top-0 z-30 border-b" style="background: var(--surface); border-color: var(--border);">
+    <div class="max-w-[1520px] mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-baseline gap-3">
+        <span class="text-base sm:text-lg font-bold tracking-tight">NW India Weather</span>
+        <span class="text-xs mono" style="color: var(--ink-muted);">7-Day · 3-Hourly Multi-Model Forecast &amp; IMD Monitor</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span id="initPill" class="tag mono">Init: —</span>
+        <span id="modelsPill" class="tag mono">Models: —</span>
+        <button id="refreshImdBtn" onclick="refreshIMD()" class="btn px-2.5 py-1 rounded text-xs font-medium">
+          ↻ Refresh IMD
+        </button>
+        <button id="refreshAllBtn" onclick="refreshAllLive()" class="btn px-2.5 py-1 rounded text-xs font-medium">
+          Run Live Cycle
+        </button>
+        <button id="themeToggle" onclick="toggleTheme()" class="btn-solid px-2.5 py-1 rounded text-xs font-medium" title="Switch Paper White / Matte Black">
+          Black Mode
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation & Quick Cities -->
+    <div class="max-w-[1520px] mx-auto px-5 flex flex-wrap items-center justify-between gap-3 border-t" style="border-color: var(--border);">
+      <nav class="flex flex-wrap gap-6 text-xs sm:text-sm">
+        <button id="tab-forecast" onclick="switchTab('forecast')" class="tab-btn tab-active">7-Day Forecast &amp; Map</button>
+        <button id="tab-imd" onclick="switchTab('imd')" class="tab-btn">IMD Major Cities</button>
+        <button id="tab-compare" onclick="switchTab('compare')" class="tab-btn">Compare Cities</button>
+        <button id="tab-verify" onclick="switchTab('verify')" class="tab-btn">Accuracy Scorecard</button>
+      </nav>
+      <div class="flex flex-wrap gap-1.5 py-1.5 text-xs" id="quickCities"></div>
+    </div>
+  </header>
+
+  <main class="max-w-[1520px] mx-auto px-5 py-5 space-y-5">
+    <!-- TAB 1: 7-DAY FORECAST & MAP -->
+    <section id="panel-forecast" class="space-y-4">
+      <!-- Active WD Watch Bar -->
+      <div class="panel rounded px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs">
+          <span class="tag-alert uppercase tracking-wider">WD Watch</span>
+          <span style="color: var(--ink-muted);">Heaviest 7-day precipitation / snow forecast across NW India:</span>
+        </div>
+        <div id="wdRibbon" class="flex flex-wrap gap-1.5 text-xs"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left Column: Interactive Meteorological Map (Wind + Rain + Temp + Time Slider) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="panel rounded p-3.5 space-y-3">
+            <!-- Map Header & Layer Pills -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-xs font-semibold uppercase tracking-wider" style="color: var(--ink-muted);">NW India Meteorological Map</h2>
+                <div id="mapFrameLabel" class="text-xs mono font-semibold mt-0.5">Loading frames...</div>
+              </div>
+              <div class="flex flex-wrap gap-1 text-[11px]" id="layerButtons">
+                <button data-layer="rain" onclick="setMapLayer('rain')" class="btn-solid px-2 py-1 rounded font-medium">Rain (mm)</button>
+                <button data-layer="wind" onclick="setMapLayer('wind')" class="btn px-2 py-1 rounded font-medium">Wind (km/h)</button>
+                <button data-layer="temp" onclick="setMapLayer('temp')" class="btn px-2 py-1 rounded font-medium">Temp (°C)</button>
+                <button data-layer="pop" onclick="setMapLayer('pop')" class="btn px-2 py-1 rounded font-medium">PoP (%)</button>
+              </div>
+            </div>
+
+            <!-- Combinable Overlay Toggles -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] panel-subtle rounded px-2.5 py-1.5">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <label class="flex items-center gap-1 cursor-pointer font-medium">
+                  <input type="checkbox" id="ovWind" checked onchange="renderMap()" class="accent-emerald-600" />
+                  Wind Arrows
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer font-medium">
+                  <input type="checkbox" id="ovRain" checked onchange="renderMap()" class="accent-blue-600" />
+                  Rain Field
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer font-medium">
+                  <input type="checkbox" id="ovLabels" checked onchange="renderMap()" class="accent-black" />
+                  Values
+                </label>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select id="mapRainModel" onchange="renderMap()" class="btn rounded px-1.5 py-0.5 text-[11px] font-medium" title="Choose rainfall model source for map">
+                  <option value="ml">Rain: Stacked ML</option>
+                  <option value="ecmwf_ifs">Rain: ECMWF IFS ★ (Top Raw)</option>
+                  <option value="ecmwf_aifs">Rain: ECMWF AIFS (AI)</option>
+                  <option value="icon">Rain: DWD ICON</option>
+                  <option value="gfs">Rain: NOAA GFS</option>
+                  <option value="gem">Rain: CMC GEM</option>
+                </select>
+                <button id="summaryModeBtn" onclick="toggleSummaryMode()" class="btn px-2 py-0.5 rounded text-[11px] font-medium">
+                  7-Day Total
+                </button>
+              </div>
+            </div>
+
+            <!-- Map Canvas with Live Meteorological Datastamp Overlay -->
+            <div class="relative">
+              <div id="map" class="h-[430px] w-full rounded border" style="border-color: var(--border);"></div>
+              <div id="mapDatastamp" class="pointer-events-none absolute top-2.5 right-2.5 z-[500] rounded px-2.5 py-1.5 text-right mono shadow-sm" style="background: var(--surface); border: 1px solid var(--border-strong); opacity: 0.94;">
+                <div id="stampValid" class="text-[11px] font-bold leading-tight">VALID: —</div>
+                <div id="stampUtc" class="text-[10px] leading-tight mt-0.5" style="color: var(--ink-muted);">UTC: —</div>
+                <div id="stampInit" class="text-[9px] leading-tight mt-0.5 pt-0.5 border-t" style="border-color: var(--border); color: var(--ink-muted);">INIT: —</div>
+              </div>
+            </div>
+
+            <!-- 3-Hourly Western Disturbance Time Slider -->
+            <div class="panel-subtle rounded p-2.5 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <button id="playMapBtn" onclick="togglePlayMap()" class="btn-solid px-2.5 py-1 rounded text-xs font-medium min-w-[66px]">
+                  ▶ Play
+                </button>
+                <input id="mapTimeSlider" type="range" min="0" max="55" value="0" oninput="onSlideMap(this.value)" class="flex-1 accent-black cursor-pointer" />
+                <span id="mapLeadTag" class="mono text-[11px] font-semibold min-w-[42px] text-right">+3h</span>
+              </div>
+              <div id="mapLegend" class="flex flex-wrap items-center justify-between gap-2 text-[10px] mono pt-1 border-t" style="border-color: var(--border); color: var(--ink-muted);"></div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 text-[11px]" id="regionFilters"></div>
+          </div>
+
+          <div class="panel rounded p-3.5">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b text-[11px] uppercase tracking-wider" style="border-color: var(--border); color: var(--ink-muted);">
+              <span>Stations</span>
+              <span>IMD Live · 7d Rain</span>
+            </div>
+            <div id="stationList" class="divide-y max-h-[380px] overflow-y-auto pr-1" style="border-color: var(--border);"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Selected City Deep Dive -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="panel rounded p-4 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 id="cityTitle" class="text-xl font-bold tracking-tight">Loading...</h2>
+                  <span id="cityRegionBadge" class="tag"></span>
+                  <span id="cityWdBadge" class="tag"></span>
+                </div>
+                <p id="cityMeta" class="text-xs mono mt-1" style="color: var(--ink-muted);"></p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <label class="btn px-2.5 py-1 rounded flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="toggleRawModels" checked onchange="renderCityCharts()" class="accent-black" />
+                  Overlay Raw Models
+                </label>
+                <a id="csvExportLink" href="/api/export/IN_DEL_SAF.csv" class="btn px-2.5 py-1 rounded font-medium">
+                  ↓ Export CSV
+                </a>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="cityKpis"></div>
+            <div id="cityAdvisories" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+
+          <!-- 7-Day Daily IST Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2" id="dailyCards"></div>
+
+          <!-- Chart 1: Temperature -->
+          <div class="panel rounded p-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+              <h3 class="text-sm font-semibold">2m Temperature — 7-Day 3-Hourly (IST)</h3>
+              <span class="text-[11px]" style="color: var(--ink-muted);">Solid line: Stacked ML · Shaded band: Conformal P10–P90 · Dashed: 30-Yr Climatology</span>
+            </div>
+            <div id="chartTemp" class="h-[290px] w-full"></div>
+          </div>
+
+          <!-- Chart 2: Precipitation & PoP + Individual Model Rainfall Comparison -->
+          <div class="panel rounded p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold">3-Hourly Precipitation (mm) &amp; Calibrated Rain Probability (%)</h3>
+                <span class="text-[11px]" style="color: var(--ink-muted);">ECMWF IFS ★ is our highest-accuracy raw global model (1.35°C RMSE); toggle below to inspect every individual model's rain run.</span>
+              </div>
+              <label class="btn px-2.5 py-1 rounded flex items-center gap-1.5 cursor-pointer text-xs font-medium">
+                <input type="checkbox" id="toggleModelRain" onchange="renderCityCharts()" class="accent-blue-600" />
+                Overlay All 5 Models' Rain
+              </label>
+            </div>
+            <!-- Per-Model 7-Day Rainfall Totals Strip -->
+            <div id="modelRainCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs"></div>
+            <div id="chartPrecip" class="h-[260px] w-full"></div>
+          </div>
+
+          <!-- Chart 3: Wind & Upper-Air z500 -->
+          <div class="panel rounded p-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+              <h3 class="text-sm font-semibold">10m Wind Speed (m/s) &amp; 500 hPa Height (z500)</h3>
+              <span class="text-[11px]" style="color: var(--ink-muted);">Falling z500 tracks approaching Western Disturbance trough</span>
+            </div>
+            <div id="chartWind" class="h-[230px] w-full"></div>
+          </div>
+
+          <!-- Detailed 56-Step 3-Hourly Table -->
+          <div class="panel rounded p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-semibold">3-Hourly Forecast Table (IST)</h3>
+              <div id="dayFilterButtons" class="flex flex-wrap gap-1 text-[11px]"></div>
+            </div>
+            <div class="overflow-x-auto max-h-[340px] overflow-y-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="text-[11px] uppercase border-b sticky top-0" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
+                  <tr>
+                    <th class="py-2 px-2">IST Time</th>
+                    <th class="py-2 px-2">Condition</th>
+                    <th class="py-2 px-2">ML Temp (Feels / P10–P90)</th>
+                    <th class="py-2 px-2">Rain / Snow</th>
+                    <th class="py-2 px-2">PoP</th>
+                    <th class="py-2 px-2">RH / Cloud</th>
+                    <th class="py-2 px-2">Wind</th>
+                    <th class="py-2 px-2">Advisories</th>
+                  </tr>
+                </thead>
+                <tbody id="table3hBody" class="divide-y mono" style="border-color: var(--border);"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: IMD MAJOR CITIES BOARD -->
+    <section id="panel-imd" class="hidden space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="liveErrCards"></div>
+
+      <div class="panel rounded p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold">Live IMD &amp; Indian Synoptic Major-City Temperatures</h2>
+            <p id="imdUpdatedText" class="text-xs mt-0.5" style="color: var(--ink-muted);">Real-time IMD / IMD-AAI observed temperatures compared with current-slot ML &amp; raw NWP forecasts.</p>
+          </div>
+          <button onclick="refreshIMD()" class="btn px-3 py-1.5 rounded text-xs font-medium">
+            ↻ Poll Live IMD Now
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="text-[11px] uppercase border-b" style="border-color: var(--border); color: var(--ink-muted);">
+              <tr>
+                <th class="py-2.5 px-3">City / State</th>
+                <th class="py-2.5 px-3">IMD Live Temp</th>
+                <th class="py-2.5 px-3">ML Current Slot (Δ)</th>
+                <th class="py-2.5 px-3">IFS / GFS Now</th>
+                <th class="py-2.5 px-3">RH · Wind</th>
+                <th class="py-2.5 px-3">ML Today Min / Max</th>
+                <th class="py-2.5 px-3">Source &amp; Obs Time</th>
+              </tr>
+            </thead>
+            <tbody id="imdTableBody" class="divide-y" style="border-color: var(--border);"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: COMPARE 2 CITIES -->
+    <section id="panel-compare" class="hidden space-y-4">
+      <div class="panel rounded p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold">Side-by-Side NW India City Comparison</h2>
+          <p class="text-xs mt-0.5" style="color: var(--ink-muted);">Compare 7-day 3-hourly temperature swings and Western Disturbance rainfall between any two stations.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="cmpCityA" onchange="loadCompare()" class="btn rounded px-3 py-1.5 font-semibold"></select>
+          <span class="mono text-xs" style="color: var(--ink-muted);">vs.</span>
+          <select id="cmpCityB" onchange="loadCompare()" class="btn rounded px-3 py-1.5 font-semibold"></select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="cmpSummaryCards"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="panel rounded p-4">
+          <h3 class="text-sm font-semibold mb-2">2m Temperature Comparison (°C, IST)</h3>
+          <div id="chartCmpTemp" class="h-[300px] w-full"></div>
+        </div>
+        <div class="panel rounded p-4">
+          <h3 class="text-sm font-semibold mb-2">3-Hourly Precipitation Comparison (mm, IST)</h3>
+          <div id="chartCmpPrecip" class="h-[300px] w-full"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: VERIFICATION SCORECARD -->
+    <section id="panel-verify" class="hidden space-y-4">
+      <div class="panel rounded px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div id="verifyVersion" class="text-sm font-bold">Phase 1C Stacked Multi-Family Model</div>
+          <div id="verifySplitMeta" class="text-xs mono mt-0.5" style="color: var(--ink-muted);"></div>
+        </div>
+      </div>
+
+      <!-- Phase 2A Real IMD/WMO Station-Truth Calibration Verification -->
+      <div class="panel rounded p-4 space-y-3" style="border-color: var(--border-strong);">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold">Phase 2A — Real IMD/WMO Station-Truth Calibration (Holdout)</h3>
+            <p id="stationCalMeta" class="text-xs mt-0.5" style="color: var(--ink-muted);">Microclimate + causal EWMA downscaling evaluated strictly out-of-sample against real city station thermometers.</p>
+          </div>
+          <span id="stationCalBadge" class="tag mono">Loading...</span>
+        </div>
+        <div id="stationCalKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        <div id="stationCalTableBox" class="overflow-x-auto max-h-[260px] text-xs"></div>
+      </div>
+
+      <!-- 30-Day Live Forecast Verification Ledger -->
+      <div class="panel rounded p-4 space-y-3" style="border-color: var(--border-strong);">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold">30-Day Live Verification Ledger (Real-World Checks)</h3>
+            <p id="ledgerMeta" class="text-xs mt-0.5" style="color: var(--ink-muted);">Frozen forecast snapshots verified automatically against incoming IMD/synoptic observations.</p>
+          </div>
+          <span id="ledgerRunsBadge" class="tag mono">0 runs archived</span>
+        </div>
+        <div id="ledgerMatchesBox" class="overflow-x-auto text-xs"></div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="verifyKpis"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 panel rounded p-4">
+          <h3 class="text-sm font-semibold">2m Temperature RMSE by Lead Day (Day 1 → Day 7)</h3>
+          <p class="text-xs mb-2" style="color: var(--ink-muted);">Strict out-of-time holdout test set (7-day purge gap). Lower is better.</p>
+          <div id="chartLeadRmse" class="h-[310px] w-full"></div>
+        </div>
+        <div class="lg:col-span-5 panel rounded p-4">
+          <h3 class="text-sm font-semibold">Top 15 Feature Importances</h3>
+          <p class="text-xs mb-2" style="color: var(--ink-muted);">Short-range temperature residual LightGBM split counts.</p>
+          <div id="chartFeatImp" class="h-[310px] w-full"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 panel rounded p-4">
+          <h3 class="text-sm font-semibold mb-2">Sub-Region Holdout Breakdown</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-[11px] uppercase border-b" style="border-color: var(--border); color: var(--ink-muted);">
+                <tr>
+                  <th class="py-2 px-2">Sub-Region</th>
+                  <th class="py-2 px-2">ML t2m</th>
+                  <th class="py-2 px-2">Raw Ens</th>
+                  <th class="py-2 px-2">Skill</th>
+                  <th class="py-2 px-2">CQR PI80</th>
+                  <th class="py-2 px-2">Precip Brier</th>
+                  <th class="py-2 px-2">Wind RMSE</th>
+                </tr>
+              </thead>
+              <tbody id="subRegionTable" class="divide-y mono" style="border-color: var(--border);"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 panel rounded p-4">
+          <h3 class="text-sm font-semibold mb-2">Learned Stacking Weights &amp; CQR Calibration</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="text-[11px] uppercase border-b" style="border-color: var(--border); color: var(--ink-muted);">
+                <tr>
+                  <th class="py-2 px-2">Horizon</th>
+                  <th class="py-2 px-2">NWP Anchor (IFS/ICON/GFS/GEM)</th>
+                  <th class="py-2 px-2">ML Stack (LGB/XGB/HGB)</th>
+                  <th class="py-2 px-2">t2m CQR</th>
+                </tr>
+              </thead>
+              <tbody id="stackWeightsTable" class="divide-y mono" style="border-color: var(--border);"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const REGION_LABELS = {
+      igp: 'Indo-Gangetic Plains',
+      thar: 'Thar Desert',
+      foothills: 'Himalayan Foothills',
+      high_himalaya: 'High Himalayas',
+    };
+    const QUICK_IDS = ['IN_DEL_SAF', 'IN_SXR', 'IN_SLV', 'IN_JAI', 'IN_CHD', 'IN_ASR', 'IN_DDN', 'IN_IXL'];
+
+    let overviewData = null;
+    let mapFrames = [];
+    let mapFrameIdx = 0;
+    let mapLayer = 'rain';
+    let mapSummaryMode = false;
+    let playTimer = null;
+    let currentStationId = 'IN_DEL_SAF';
+    let currentCityPayload = null;
+    let lastVerification = null;
+    let activeRegionFilter = 'all';
+    let activeDayFilter = 'all';
+    let map = null, boundariesLayer = null, stateGeoJson = null, rainLayer = null, windLayer = null, markersLayer = null, mapFitted = false;
+    let chartTemp = null, chartPrecip = null, chartWind = null, chartLead = null, chartImp = null, chartCmpTemp = null, chartCmpPrecip = null;
+
+    const fmt = (v, d = 1, suffix = '') => (v === null || v === undefined || Number.isNaN(v)) ? '—' : `${Number(v).toFixed(d)}${suffix}`;
+
+    function isDark() {
+      return document.documentElement.classList.contains('ink-dark');
+    }
+
+    function palette() {
+      const dark = isDark();
+      return {
+        ink: dark ? '#f4f4f5' : '#111111',
+        muted: dark ? '#a1a1aa' : '#52525b',
+        grid: dark ? '#222225' : '#ececee',
+        surface: dark ? '#121212' : '#ffffff',
+        border: dark ? '#3f3f46' : '#d4d4d8',
+        band: dark ? 'rgba(96,165,250,0.16)' : 'rgba(37,99,235,0.13)',
+        clim: dark ? '#9ca3af' : '#71717a',
+        // Clean editorial meteorological colors (distinct per model, zero neon glow)
+        ecmwfIfs: dark ? '#60a5fa' : '#1d4ed8',   // Royal Cobalt Blue — #1 Top Raw Model
+        ecmwfAifs: dark ? '#c084fc' : '#7c3aed',  // Deep Violet — AI Model
+        icon: dark ? '#34d399' : '#059669',       // Forest Emerald — 13km High-Res
+        gfs: dark ? '#fbbf24' : '#d97706',        // Warm Amber
+        gem: dark ? '#f87171' : '#dc2626',        // Brick Crimson
+        rainBar: dark ? '#3b82f6' : '#2563eb',    // Clean Rain Cobalt
+        rainHeavy: dark ? '#8b5cf6' : '#6d28d9',  // Heavy WD Violet
+        windMain: dark ? '#10b981' : '#059669',   // Clean Wind Emerald
+        accentPop: dark ? '#f59e0b' : '#b45309',  // Calibrated PoP Amber
+        accentZ500: dark ? '#f87171' : '#be123c', // Upper-Air Trough Rose
+      };
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('ink-dark');
+      document.getElementById('themeToggle').textContent = isDark() ? 'White Mode' : 'Black Mode';
+      renderIndiaBoundaries();
+      renderMap();
+      renderCityCharts();
+      if (!document.getElementById('panel-compare').classList.contains('hidden')) loadCompare();
+      if (lastVerification && !document.getElementById('panel-verify').classList.contains('hidden')) renderVerification(lastVerification);
+    }
+
+    function switchTab(tab) {
+      ['forecast', 'imd', 'compare', 'verify'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === tab);
+      });
+      if (tab === 'forecast' && map) setTimeout(() => { map.invalidateSize(); resizeCharts(); }, 60);
+      if (tab === 'imd') loadImdBoard();
+      if (tab === 'compare') loadCompare();
+      if (tab === 'verify') loadVerification();
+    }
+
+    function resizeCharts() {
+      [chartTemp, chartPrecip, chartWind, chartLead, chartImp, chartCmpTemp, chartCmpPrecip].forEach(c => c && c.resize());
+    }
+    window.addEventListener('resize', resizeCharts);
+
+    const NW_INDIA_STATES = new Set([
+      'Jammu & Kashmir', 'Ladakh', 'Himachal Pradesh', 'Uttarakhand',
+      'Punjab', 'Haryana', 'Chandigarh', 'NCT of Delhi', 'Rajasthan', 'Uttar Pradesh',
+    ]);
+
+    function renderIndiaBoundaries() {
+      if (!map || !stateGeoJson) return;
+      if (boundariesLayer) map.removeLayer(boundariesLayer);
+      const dark = isDark();
+      boundariesLayer = L.geoJSON(stateGeoJson, {
+        interactive: false,
+        style: (feat) => {
+          const nm = feat.properties?.ST_NM || feat.properties?.st_nm || '';
+          const isNW = NW_INDIA_STATES.has(nm);
+          return {
+            color: isNW ? (dark ? '#e4e4e7' : '#18181b') : (dark ? '#52525b' : '#71717a'),
+            weight: isNW ? 1.45 : 0.75,
+            opacity: isNW ? 0.92 : 0.45,
+            fillColor: isNW ? (dark ? '#ffffff' : '#ffffff') : (dark ? '#000000' : '#71717a'),
+            fillOpacity: isNW ? (dark ? 0.04 : 0.14) : 0.03,
+          };
+        },
+      }).addTo(map);
+      boundariesLayer.bringToBack();
+    }
+
+    function initMap() {
+      map = L.map('map', { zoomControl: true, minZoom: 4, maxZoom: 10 }).setView([30.4, 75.5], 5);
+      // Borderless physical topographic relief (Himalayas + Plains) + official Survey of India boundaries overlay
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Terrain &copy; Esri · Official India State Boundaries',
+        maxZoom: 12,
+      }).addTo(map);
+      rainLayer = L.layerGroup().addTo(map);
+      windLayer = L.layerGroup().addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+
+      // Load official Survey-of-India state/UT GeoJSON (complete J&K and Ladakh)
+      fetch('/api/geo/india-states')
+        .then(r => r.json())
+        .then(gj => {
+          stateGeoJson = gj;
+          renderIndiaBoundaries();
+        })
+        .catch(() => {});
+
+      // Frame full NW India cleanly including complete Jammu & Kashmir and Ladakh (up to 37.2°N)
+      map.fitBounds([[23.8, 68.6], [37.25, 81.1]], { padding: [12, 12] });
+      mapFitted = true;
+    }
+
+    function setMapLayer(layer) {
+      mapLayer = layer;
+      document.querySelectorAll('#layerButtons button').forEach(b => {
+        const active = b.dataset.layer === layer;
+        b.className = `${active ? 'btn-solid' : 'btn'} px-2 py-1 rounded font-medium`;
+      });
+      // Automatically ensure matching overlay is visible when selecting Rain or Wind
+      if (layer === 'rain') document.getElementById('ovRain').checked = true;
+      if (layer === 'wind') document.getElementById('ovWind').checked = true;
+      renderMap();
+    }
+
+    function toggleSummaryMode() {
+      mapSummaryMode = !mapSummaryMode;
+      if (mapSummaryMode && playTimer) togglePlayMap();
+      const btn = document.getElementById('summaryModeBtn');
+      btn.className = `${mapSummaryMode ? 'btn-solid' : 'btn'} px-2 py-0.5 rounded text-[11px] font-medium`;
+      btn.textContent = mapSummaryMode ? '3h Timeline' : '7-Day Total';
+      renderMap();
+    }
+
+    function onSlideMap(val) {
+      mapSummaryMode = false;
+      const btn = document.getElementById('summaryModeBtn');
+      btn.className = 'btn px-2 py-0.5 rounded text-[11px] font-medium';
+      btn.textContent = '7-Day Total';
+      mapFrameIdx = Number(val);
+      renderMap();
+    }
+
+    function togglePlayMap() {
+      const btn = document.getElementById('playMapBtn');
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        btn.textContent = '▶ Play';
+        return;
+      }
+      mapSummaryMode = false;
+      document.getElementById('summaryModeBtn').className = 'btn px-2 py-0.5 rounded text-[11px] font-medium';
+      document.getElementById('summaryModeBtn').textContent = '7-Day Total';
+      btn.textContent = '⏸ Pause';
+      playTimer = setInterval(() => {
+        if (!mapFrames.length) return;
+        mapFrameIdx = (mapFrameIdx + 1) % mapFrames.length;
+        document.getElementById('mapTimeSlider').value = mapFrameIdx;
+        renderMap();
+      }, 650);
+    }
+
+    function windArrowSvg(flowDeg, wsKmh, inkColor) {
+      const len = Math.max(13, Math.min(28, 11 + (wsKmh || 0) * 0.65));
+      const strokeW = (wsKmh || 0) >= 22 ? 2.2 : ((wsKmh || 0) >= 12 ? 1.7 : 1.3);
+      const yTop = 18 - len / 2;
+      const yBot = 18 + len / 2;
+      let barbs = '';
+      if ((wsKmh || 0) >= 15) {
+        barbs += `<line x1="18" y1="${yBot - 2}" x2="23" y2="${yBot + 1}" stroke="${inkColor}" stroke-width="1.4" stroke-linecap="round"/>`;
+      }
+      if ((wsKmh || 0) >= 25) {
+        barbs += `<line x1="18" y1="${yBot - 5.5}" x2="23.5" y2="${yBot - 2.5}" stroke="${inkColor}" stroke-width="1.4" stroke-linecap="round"/>`;
+      }
+      return `
+        <svg width="36" height="36" viewBox="0 0 36 36" style="transform: rotate(${flowDeg || 0}deg); overflow: visible;">
+          <line x1="18" y1="${yBot}" x2="18" y2="${yTop + 3.5}" stroke="${inkColor}" stroke-width="${strokeW}" stroke-linecap="round" />
+          <polygon points="18,${yTop - 1} 14.5,${yTop + 5.5} 21.5,${yTop + 5.5}" fill="${inkColor}" />
+          ${barbs}
+        </svg>`;
+    }
+
+    function windSpeedColor(wsKmh) {
+      if ((wsKmh || 0) >= 24) return '#dc2626';
+      if ((wsKmh || 0) >= 16) return '#d97706';
+      if ((wsKmh || 0) >= 9)  return '#0d9488';
+      return '#059669';
+    }
+
+    function tempRampColor(t) {
+      if (t === null || t === undefined) return '#52525b';
+      if (t <= 4)  return '#1d4ed8';
+      if (t <= 12) return '#0f766e';
+      if (t <= 20) return '#b45309';
+      return '#dc2626';
+    }
+
+    function rainRampColor(r, is3h) {
+      const heavy = is3h ? 4.0 : 30.0;
+      const mod = is3h ? 1.0 : 10.0;
+      if (r >= heavy) return '#6d28d9';
+      if (r >= mod)   return '#1d4ed8';
+      return '#3b82f6';
+    }
+
+    function renderMap() {
+      if (!overviewData || !markersLayer) return;
+      rainLayer.clearLayers();
+      windLayer.clearLayers();
+      markersLayer.clearLayers();
+
+      const dark = isDark();
+      const ink = dark ? '#f4f4f5' : '#111111';
+      const surface = dark ? '#121212' : '#ffffff';
+      const showWind = document.getElementById('ovWind').checked;
+      const showRain = document.getElementById('ovRain').checked;
+      const showLabels = document.getElementById('ovLabels').checked;
+      const rainModel = document.getElementById('mapRainModel').value;
+      const rainModelNames = {
+        ml: 'Stacked ML',
+        ecmwf_ifs: 'ECMWF IFS ★',
+        ecmwf_aifs: 'ECMWF AIFS',
+        icon: 'DWD ICON',
+        gfs: 'NOAA GFS',
+        gem: 'CMC GEM',
+      };
+
+      const frame = (!mapSummaryMode && mapFrames.length) ? mapFrames[mapFrameIdx] : null;
+      document.getElementById('mapFrameLabel').textContent = frame
+        ? `${frame.ist_label} · Rain source: ${rainModelNames[rainModel]}`
+        : `7-Day Total Rain (${rainModelNames[rainModel]}) & Live IMD`;
+      document.getElementById('mapLeadTag').textContent = frame ? `+${frame.lead_hours}h` : '7d';
+
+      // Update live floating Datastamp overlay inside the map
+      const stampValidEl = document.getElementById('stampValid');
+      const stampUtcEl = document.getElementById('stampUtc');
+      const stampInitEl = document.getElementById('stampInit');
+      if (stampValidEl) {
+        if (frame) {
+          const utcDate = new Date(frame.valid_time_utc);
+          const utcStr = utcDate.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+          stampValidEl.textContent = `VALID: ${frame.ist_label.toUpperCase()} (+${frame.lead_hours}H)`;
+          stampUtcEl.textContent = `${utcStr} · ${rainModelNames[rainModel]}`;
+        } else {
+          const firstF = mapFrames[0]?.ist_label || '';
+          const lastF = mapFrames[mapFrames.length - 1]?.ist_label || '';
+          stampValidEl.textContent = `7-DAY TOTAL (${rainModelNames[rainModel].toUpperCase()})`;
+          stampUtcEl.textContent = `${firstF.replace(' IST','')} → ${lastF}`;
+        }
+        stampInitEl.textContent = `INIT: ${overviewData.init_time_ist} · PHASE 1C`;
+      }
+
+      const list = overviewData.stations.filter(s => activeRegionFilter === 'all' || s.sub_region === activeRegionFilter);
+
+      list.forEach(s => {
+        const pt = frame ? (frame.points[s.station_id] || {}) : null;
+        // Pick rainfall value from selected model (Stacked ML or any individual global model)
+        let rainVal = 0;
+        if (frame) {
+          rainVal = rainModel === 'ml' ? (pt.rain || 0) : (pt[`rain_${rainModel}`] ?? pt.rain ?? 0);
+        } else {
+          if (rainModel === 'ml') {
+            rainVal = s.total_7d_rain_mm || 0;
+          } else {
+            rainVal = mapFrames.reduce((acc, fr) => acc + (fr.points[s.station_id]?.[`rain_${rainModel}`] || 0), 0);
+          }
+        }
+
+        const popVal = frame ? (pt.pop || 0) : (s.max_7d_pop_pct || 0);
+        const tempVal = frame ? pt.t2m : (s.imd_current_temp_c ?? s.t2m_max_c);
+        const wsKmh = frame ? (pt.ws_kmh || 0) : ((s.max_7d_wind_ms || 0) * 3.6);
+        const flowDeg = frame ? pt.flow_deg : (mapFrames[0]?.points?.[s.station_id]?.flow_deg ?? null);
+        const fromDeg = frame ? pt.from_deg : (mapFrames[0]?.points?.[s.station_id]?.from_deg ?? null);
+        const cardinal = frame ? (pt.cardinal || '—') : (mapFrames[0]?.points?.[s.station_id]?.cardinal || '—');
+
+        // 1. Colored Meteorological Rain Footprint Layer (Cobalt Blue -> Heavy Violet)
+        const rainThresh = frame ? 0.12 : 1.5;
+        if (showRain && rainVal >= rainThresh) {
+          const norm = frame ? Math.min(1.0, rainVal / 8.0) : Math.min(1.0, rainVal / 55.0);
+          const rCol = rainRampColor(rainVal, Boolean(frame));
+          const outerRadiusM = (22000 + norm * 42000);
+          const innerRadiusM = outerRadiusM * 0.50;
+          L.circle([s.lat, s.lon], {
+            radius: outerRadiusM,
+            stroke: true,
+            color: rCol,
+            weight: 0.9,
+            opacity: 0.35 + norm * 0.35,
+            dashArray: '3 3',
+            fillColor: rCol,
+            fillOpacity: 0.12 + norm * 0.18,
+            interactive: false,
+          }).addTo(rainLayer);
+          L.circle([s.lat, s.lon], {
+            radius: innerRadiusM,
+            stroke: false,
+            fillColor: rCol,
+            fillOpacity: 0.22 + norm * 0.28,
+            interactive: false,
+          }).addTo(rainLayer);
+        }
+
+        // 2. Colored Wind Direction & Speed Vector Arrows (Emerald -> Amber -> Crimson)
+        if (showWind && flowDeg !== null && flowDeg !== undefined) {
+          const wCol = windSpeedColor(wsKmh);
+          const wIcon = L.divIcon({
+            className: '',
+            html: windArrowSvg(flowDeg, wsKmh, wCol),
+            iconSize: [36, 36],
+            iconAnchor: [18, 18],
+          });
+          L.marker([s.lat, s.lon], { icon: wIcon, interactive: false, zIndexOffset: 200 }).addTo(windLayer);
+        }
+
+        // 3. Base Layer Station Marker + Clear Color-Coded Value Badge
+        const isSel = s.station_id === currentStationId;
+        let badgeTxt = '—', bg = surface, fg = ink, border = ink;
+        if (mapLayer === 'rain') {
+          badgeTxt = rainVal >= 0.05 ? `${rainVal.toFixed(1)}` : '0';
+          const rCol = rainRampColor(rainVal, Boolean(frame));
+          const wet = rainVal >= (frame ? 0.4 : 5.0);
+          bg = wet ? rCol : surface;
+          fg = wet ? '#ffffff' : ink;
+          border = wet ? rCol : ink;
+        } else if (mapLayer === 'wind') {
+          badgeTxt = `${Math.round(wsKmh)}`;
+          const wCol = windSpeedColor(wsKmh);
+          bg = wCol;
+          fg = '#ffffff';
+          border = wCol;
+        } else if (mapLayer === 'temp') {
+          badgeTxt = tempVal !== null && tempVal !== undefined ? `${Number(tempVal).toFixed(0)}°` : '—';
+          const tCol = tempRampColor(tempVal);
+          bg = tCol;
+          fg = '#ffffff';
+          border = tCol;
+        } else if (mapLayer === 'pop') {
+          badgeTxt = `${Math.round(popVal)}%`;
+          const pCol = popVal >= 65 ? '#6d28d9' : (popVal >= 35 ? '#2563eb' : surface);
+          bg = pCol;
+          fg = popVal >= 35 ? '#ffffff' : ink;
+          border = popVal >= 35 ? pCol : ink;
+        }
+
+        if (showLabels) {
+          const labelIcon = L.divIcon({
+            className: '',
+            html: `<div class="mono" style="
+              display:inline-flex; align-items:center; justify-content:center;
+              padding: 1px 5px; font-size: 10px; font-weight: ${isSel ? 700 : 600};
+              line-height: 1.25; border-radius: 3px; white-space: nowrap;
+              background: ${bg}; color: ${fg};
+              border: ${isSel ? '2px solid ' + ink : '1px solid ' + border};
+              box-shadow: 0 1px 4px rgba(0,0,0,0.22);
+              transform: translate(10px, -16px);
+            ">${badgeTxt}</div>`,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+          });
+          const mLbl = L.marker([s.lat, s.lon], { icon: labelIcon, zIndexOffset: isSel ? 900 : 500 });
+          mLbl.on('click', () => selectStation(s.station_id));
+          mLbl.addTo(markersLayer);
+        }
+
+        const dot = L.circleMarker([s.lat, s.lon], {
+          radius: isSel ? 6 : 4,
+          fillColor: isSel ? ink : surface,
+          color: ink,
+          weight: isSel ? 2.5 : 1.5,
+          fillOpacity: 1,
+        });
+        dot.bindTooltip(
+          `<div class="text-xs">
+            <div class="font-bold">${s.name} (${s.state})</div>
+            <div class="mono">${frame ? frame.ist_label : '7-Day / Live'}</div>
+            <div class="mono mt-0.5">Temp: <b>${fmt(tempVal, 1, '°C')}</b> · ${rainModelNames[rainModel]} Rain: <b>${fmt(rainVal, 1, ' mm')}</b> · PoP: <b>${fmt(popVal, 0, '%')}</b></div>
+            ${frame ? `<div class="mono text-[10px]" style="color:var(--ink-muted);">IFS: ${fmt(pt.rain_ecmwf_ifs,1)} · AIFS: ${fmt(pt.rain_ecmwf_aifs,1)} · ICON: ${fmt(pt.rain_icon,1)} · GFS: ${fmt(pt.rain_gfs,1)} · GEM: ${fmt(pt.rain_gem,1)} mm</div>` : ''}
+            <div class="mono">Wind: <b>${fmt(wsKmh, 1, ' km/h')}</b> from <b>${cardinal}</b> (${fromDeg !== null && fromDeg !== undefined ? Math.round(fromDeg) + '°' : '—'})</div>
+          </div>`,
+          { direction: 'top' }
+        );
+        dot.on('click', () => selectStation(s.station_id));
+        dot.addTo(markersLayer);
+      });
+
+      const legendEl = document.getElementById('mapLegend');
+      const swatches = {
+        rain: `<span class="flex items-center gap-2 flex-wrap">
+          <span>Rain (${rainModelNames[rainModel]}):</span>
+          <span><b style="color:#3b82f6;">■</b> Light</span>
+          <span><b style="color:#1d4ed8;">■</b> Mod</span>
+          <span><b style="color:#6d28d9;">■</b> Heavy WD</span>
+          <span class="ml-2">Wind: <b style="color:#059669;">→</b>&lt;16 <b style="color:#d97706;">→</b>16–24 <b style="color:#dc2626;">→</b>&gt;24 km/h</span>
+        </span>`,
+        wind: `<span class="flex items-center gap-2 flex-wrap">
+          <span>10m Wind (km/h):</span>
+          <span><b style="color:#059669;">■</b> &lt;9</span>
+          <span><b style="color:#0d9488;">■</b> 9–15</span>
+          <span><b style="color:#d97706;">■</b> 16–23</span>
+          <span><b style="color:#dc2626;">■</b> ≥24 (Gusty)</span>
+        </span>`,
+        temp: `<span class="flex items-center gap-2 flex-wrap">
+          <span>Temperature (°C):</span>
+          <span><b style="color:#1d4ed8;">■</b> ≤4° Cold/Snow</span>
+          <span><b style="color:#0f766e;">■</b> 5–12° Cool</span>
+          <span><b style="color:#b45309;">■</b> 13–20° Mild</span>
+          <span><b style="color:#dc2626;">■</b> &gt;20° Warm</span>
+        </span>`,
+        pop: `<span class="flex items-center gap-2 flex-wrap">
+          <span>Calibrated Rain Prob:</span>
+          <span><b style="color:#52525b;">□</b> &lt;35%</span>
+          <span><b style="color:#2563eb;">■</b> 35–64%</span>
+          <span><b style="color:#6d28d9;">■</b> ≥65% Likely</span>
+        </span>`,
+      }[mapLayer];
+      legendEl.innerHTML = swatches;
+
+      if (!mapFitted && list.length > 1) {
+        const bounds = L.latLngBounds(list.map(s => [s.lat, s.lon]));
+        map.fitBounds(bounds, { padding: [26, 26] });
+        mapFitted = true;
+      }
+    }
+
+    function renderMapMarkers() { renderMap(); }
+
+    function renderStationList() {
+      if (!overviewData) return;
+      const el = document.getElementById('stationList');
+      const list = overviewData.stations.filter(s => activeRegionFilter === 'all' || s.sub_region === activeRegionFilter);
+      el.innerHTML = list.map(s => {
+        const active = s.station_id === currentStationId;
+        const rowStyle = active
+          ? 'background: var(--border-strong); color: var(--surface);'
+          : 'background: transparent; color: var(--ink);';
+        const subColor = active ? 'opacity: 0.78;' : 'color: var(--ink-muted);';
+        return `
+          <button onclick="selectStation('${s.station_id}')" style="${rowStyle}" class="w-full text-left px-2.5 py-2 flex items-center justify-between transition hover:opacity-90">
+            <div>
+              <div class="text-xs font-semibold">${s.name}</div>
+              <div class="text-[11px]" style="${subColor}">${s.state} · ${s.elevation_m}m</div>
+            </div>
+            <div class="text-right text-xs mono flex items-center gap-3">
+              <span class="font-semibold">${fmt(s.imd_current_temp_c, 1, '°')}</span>
+              <span style="${subColor}">${fmt(s.total_7d_rain_mm, 1)}mm</span>
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    function setRegionFilter(reg) {
+      activeRegionFilter = reg;
+      renderRegionFilters();
+      renderStationList();
+      renderMapMarkers();
+    }
+
+    function renderRegionFilters() {
+      const regs = [['all', 'All (25)'], ['igp', 'IGP Plains'], ['thar', 'Thar'], ['foothills', 'Foothills'], ['high_himalaya', 'High Himalayas']];
+      document.getElementById('regionFilters').innerHTML = regs.map(([k, lbl]) => {
+        const cls = activeRegionFilter === k ? 'btn-solid' : 'btn';
+        return `<button onclick="setRegionFilter('${k}')" class="${cls} px-2.5 py-0.5 rounded">${lbl}</button>`;
+      }).join('');
+    }
+
+    function populateCompareDropdowns() {
+      if (!overviewData) return;
+      const opts = overviewData.stations.map(s => `<option value="${s.station_id}">${s.name} (${s.state})</option>`).join('');
+      const selA = document.getElementById('cmpCityA');
+      const selB = document.getElementById('cmpCityB');
+      if (!selA.innerHTML) {
+        selA.innerHTML = opts;
+        selB.innerHTML = opts;
+        selA.value = 'IN_DEL_SAF';
+        selB.value = 'IN_SXR';
+      }
+    }
+
+    async function loadOverview() {
+      const [ovResp, mfResp] = await Promise.all([fetch('/api/overview'), fetch('/api/map-frames')]);
+      overviewData = await ovResp.json();
+      const mfData = await mfResp.json();
+      mapFrames = mfData.frames || [];
+      const slider = document.getElementById('mapTimeSlider');
+      slider.max = Math.max(0, mapFrames.length - 1);
+      // Start slider on the first active WD rain frame (or frame 0) so rain & wind are visible right away
+      let startIdx = 0;
+      for (let i = 0; i < Math.min(mapFrames.length, 16); i++) {
+        const tot = Object.values(mapFrames[i].points).reduce((acc, p) => acc + (p.rain || 0), 0);
+        if (tot >= 8.0) { startIdx = i; break; }
+      }
+      mapFrameIdx = startIdx;
+      slider.value = startIdx;
+
+      document.getElementById('initPill').textContent = `Init: ${overviewData.init_time_ist}`;
+      document.getElementById('modelsPill').textContent = `${overviewData.live_models.map(m => m.replace('ecmwf_', '').toUpperCase()).join(' · ')}`;
+
+      document.getElementById('wdRibbon').innerHTML = overviewData.wd_top_precip_stations.map(s => `
+        <button onclick="selectStation('${s.station_id}')" class="btn px-2.5 py-1 rounded text-xs">
+          <b>${s.name}</b> <span class="mono">${fmt(s.total_7d_rain_mm, 1, ' mm')}</span> <span class="mono" style="color: var(--ink-muted);">(${fmt(s.max_7d_pop_pct, 0, '%')})</span>
+        </button>`).join('');
+
+      document.getElementById('quickCities').innerHTML = QUICK_IDS.map(id => {
+        const st = overviewData.stations.find(s => s.station_id === id);
+        if (!st) return '';
+        return `<button onclick="switchTab('forecast'); selectStation('${id}')" class="btn px-2 py-0.5 rounded text-[11px]">
+          ${st.name.split(' ')[0]} <span class="mono font-semibold">${fmt(st.imd_current_temp_c, 0, '°')}</span>
+        </button>`;
+      }).join('');
+
+      populateCompareDropdowns();
+      renderRegionFilters();
+      renderStationList();
+      renderMapMarkers();
+      await selectStation(currentStationId);
+    }
+
+    async function selectStation(stationId) {
+      currentStationId = stationId;
+      activeDayFilter = 'all';
+      renderStationList();
+      renderMapMarkers();
+      const resp = await fetch(`/api/forecast/${stationId}`);
+      currentCityPayload = await resp.json();
+      document.getElementById('csvExportLink').href = `/api/export/${stationId}.csv`;
+      renderCityHeaderAndCards();
+      renderCityCharts();
+      render3hTable();
+    }
+
+    function renderCityHeaderAndCards() {
+      const { station, imd, daily, series_3h } = currentCityPayload;
+      document.getElementById('cityTitle').textContent = `${station.name}, ${station.state}`;
+      document.getElementById('cityRegionBadge').textContent = REGION_LABELS[station.sub_region] || station.sub_region;
+      document.getElementById('cityMeta').textContent = `${station.lat.toFixed(3)}°N, ${station.lon.toFixed(3)}°E · Elev ${station.elevation_m}m · IMD ${station.imd_id}${station.icao_id ? ' · ICAO ' + station.icao_id : ''}`;
+
+      const tot7d = daily.reduce((a, d) => a + (d.precip_24h_mm || 0), 0);
+      const totSnow7d = daily.reduce((a, d) => a + (d.snow_24h_cm || 0), 0);
+      const fogDays = daily.filter(d => d.fog_risk_max === 'high').length;
+      const cwDays = daily.filter(d => d.cold_wave_flag && d.cold_wave_flag !== 'none').length;
+      const maxPop = Math.max(...daily.map(d => d.pop_max_pct || 0));
+      const today = daily[0] || {};
+      const minZ500 = Math.min(...series_3h.map(r => r.z500).filter(v => v !== null && v !== undefined));
+      const maxInv = Math.max(...series_3h.map(r => r.inversion_index_c).filter(v => v !== null && v !== undefined));
+
+      const advParts = [];
+      if (totSnow7d >= 1.0) advParts.push(`<span class="px-2.5 py-1 rounded font-semibold mono" style="background:#1d4ed8;color:#fff;">❄ 7-Day Snowfall: ${totSnow7d.toFixed(1)} cm</span>`);
+      if (cwDays > 0) advParts.push(`<span class="px-2.5 py-1 rounded font-semibold" style="background:#6d28d9;color:#fff;">IMD Cold-Wave / Frost Alert (${cwDays}d)</span>`);
+      if (fogDays > 0) advParts.push(`<span class="px-2.5 py-1 rounded font-semibold" style="background:#b45309;color:#fff;">Dense Fog Risk (${fogDays}d)</span>`);
+      if (today.feels_min_c != null) advParts.push(`<span class="tag mono">Today Feels Like: ${fmt(today.feels_min_c,1)}° / ${fmt(today.feels_max_c,1)}°C</span>`);
+      if (today.rh_mean_pct != null) advParts.push(`<span class="tag mono">Avg RH ${fmt(today.rh_mean_pct,0,'%')} · Cloud ${fmt(today.cloud_mean_pct,0,'%')}</span>`);
+      document.getElementById('cityAdvisories').innerHTML = advParts.join('');
+
+      const wdBadge = document.getElementById('cityWdBadge');
+      if (tot7d >= 20) {
+        wdBadge.className = 'tag-alert';
+        wdBadge.textContent = 'Heavy WD Rain / Snow';
+      } else if (tot7d >= 5 || maxPop >= 45) {
+        wdBadge.className = 'tag font-semibold';
+        wdBadge.textContent = 'Moderate WD Impact';
+      } else {
+        wdBadge.className = 'tag';
+        wdBadge.textContent = 'Light / Dry WD Fringe';
+      }
+
+      const imdObsShort = imd.imd_obs_time ? String(imd.imd_obs_time).slice(11, 16) + ' UTC' : 'Cached';
+      document.getElementById('cityKpis').innerHTML = `
+        <div class="panel-subtle rounded p-3">
+          <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--ink-muted);">IMD Live Temp</div>
+          <div class="text-2xl font-bold mono mt-0.5">${fmt(imd.imd_current_temp_c, 1, '°C')}</div>
+          <div class="text-[11px] mt-0.5" style="color: var(--ink-muted);">RH ${fmt(imd.imd_current_rh_pct, 0, '%')} · ${imd.imd_source || 'IMD'} (${imdObsShort})</div>
+        </div>
+        <div class="panel-subtle rounded p-3">
+          <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--ink-muted);">ML Today Min / Max</div>
+          <div class="text-2xl font-bold mono mt-0.5">${fmt(today.t2m_min_c, 1)}° / ${fmt(today.t2m_max_c, 1)}°</div>
+          <div class="text-[11px] mt-0.5" style="color: var(--ink-muted);">30-Yr Clim: ${fmt(today.t2m_clim_min_c, 1)}° / ${fmt(today.t2m_clim_max_c, 1)}°</div>
+        </div>
+        <div class="panel-subtle rounded p-3">
+          <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--ink-muted);">7-Day WD Precip</div>
+          <div class="text-2xl font-bold mono mt-0.5">${fmt(tot7d, 1, ' mm')}</div>
+          <div class="text-[11px] mt-0.5" style="color: var(--ink-muted);">Peak 3h PoP: <b>${fmt(maxPop, 0, '%')}</b></div>
+        </div>
+        <div class="panel-subtle rounded p-3">
+          <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--ink-muted);">WD &amp; Fog Index</div>
+          <div class="text-xl font-bold mono mt-1">${Number.isFinite(minZ500) ? Math.round(minZ500) + ' m' : '—'}</div>
+          <div class="text-[11px] mt-0.5" style="color: var(--ink-muted);">Min z500 · Max Inv: ${Number.isFinite(maxInv) ? fmt(maxInv, 1, '°C') : '—'}</div>
+        </div>
+      `;
+
+      document.getElementById('dailyCards').innerHTML = daily.slice(0, 7).map(d => {
+        const dt = new Date(d.ist_date + 'T00:00:00');
+        const label = dt.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+        const heavy = (d.precip_24h_mm || 0) >= 5 || (d.snow_24h_cm || 0) >= 2;
+        const snowLine = (d.snow_24h_cm || 0) >= 0.5
+          ? `<div class="text-[10px] mono font-bold" style="color:#1d4ed8;">❄ ${fmt(d.snow_24h_cm, 1, ' cm')}</div>`
+          : '';
+        const tags = [];
+        if (d.cold_wave_flag && d.cold_wave_flag !== 'none') tags.push(`<span style="color:#6d28d9;">Cold Wave</span>`);
+        if (d.fog_risk_max === 'high') tags.push(`<span style="color:#b45309;">Fog</span>`);
+        const tagLine = tags.length ? `<div class="text-[9px] font-semibold mt-0.5">${tags.join(' · ')}</div>` : '';
+        return `
+          <div onclick="setDayFilter('${d.ist_date}')" class="cursor-pointer panel rounded p-2 text-center transition hover:opacity-85" style="${heavy ? 'border-color: #2563eb; border-width: 1.5px;' : ''}">
+            <div class="text-[11px] font-semibold" style="color: var(--ink-muted);">${label}</div>
+            <div class="text-sm font-bold mono mt-1">${fmt(d.t2m_min_c, 0)}° / ${fmt(d.t2m_max_c, 0)}°</div>
+            <div class="text-[11px] mono mt-0.5 font-semibold">${fmt(d.precip_24h_mm, 1, ' mm')}</div>
+            ${snowLine}
+            <div class="text-[10px] mono" style="color: var(--ink-muted);">PoP ${fmt(d.pop_max_pct, 0, '%')}</div>
+            ${tagLine}
+          </div>`;
+      }).join('');
+    }
+
+    function setDayFilter(d) {
+      activeDayFilter = d;
+      render3hTable();
+    }
+
+    function render3hTable() {
+      if (!currentCityPayload) return;
+      const rows = currentCityPayload.series_3h;
+      const dates = [...new Set(rows.map(r => r.ist_date))];
+
+      document.getElementById('dayFilterButtons').innerHTML =
+        `<button onclick="setDayFilter('all')" class="${activeDayFilter === 'all' ? 'btn-solid' : 'btn'} px-2 py-0.5 rounded">All (${rows.length})</button>` +
+        dates.slice(0, 7).map(d => `<button onclick="setDayFilter('${d}')" class="${activeDayFilter === d ? 'btn-solid' : 'btn'} px-2 py-0.5 rounded">${d.slice(5)}</button>`).join('');
+
+      const filtered = activeDayFilter === 'all' ? rows : rows.filter(r => r.ist_date === activeDayFilter);
+      document.getElementById('table3hBody').innerHTML = filtered.map(r => {
+        const precipCell = (r.pred_snow_3h_cm || 0) >= 0.3
+          ? `<b style="color:#1d4ed8;">❄ ${fmt(r.pred_snow_3h_cm, 1)}cm</b> <span style="color:var(--ink-muted);">(${fmt(r.pred_precip_3h,1)}mm)</span>`
+          : `<span class="${(r.pred_precip_3h || 0) >= 1 ? 'font-bold' : ''}">${fmt(r.pred_precip_3h, 1)} mm</span>`;
+        const advs = [];
+        if (r.wd_precip_alert === 'heavy') advs.push(`<span class="tag-alert">HEAVY WD</span>`);
+        if (r.fog_risk === 'high') advs.push(`<span class="tag" style="color:#b45309;border-color:#b45309;">DENSE FOG</span>`);
+        if (r.cold_wave_alert && r.cold_wave_alert !== 'none') advs.push(`<span class="tag" style="color:#6d28d9;border-color:#6d28d9;">${r.cold_wave_alert.replace(/_/g,' ').toUpperCase()}</span>`);
+        return `
+        <tr class="hover:opacity-80">
+          <td class="py-1.5 px-2 whitespace-nowrap">${r.ist_label.replace(' IST','')} <span style="color:var(--ink-faint);">+${r.lead_hours}h</span></td>
+          <td class="py-1.5 px-2 font-sans font-medium">${r.weather_condition || '—'}</td>
+          <td class="py-1.5 px-2 whitespace-nowrap"><b>${fmt(r.pred_t2m_mean, 1)}°</b> <span style="color: var(--ink-muted);">FL ${fmt(r.feels_like_c,0)}° (${fmt(r.pred_t2m_p10,0)}–${fmt(r.pred_t2m_p90,0)}°)</span></td>
+          <td class="py-1.5 px-2 whitespace-nowrap">${precipCell}</td>
+          <td class="py-1.5 px-2 ${(r.pred_pop_3h || 0) >= 0.4 ? 'font-bold' : ''}">${fmt((r.pred_pop_3h || 0) * 100, 0, '%')}</td>
+          <td class="py-1.5 px-2 whitespace-nowrap" style="color:var(--ink-muted);">${fmt(r.rh2m_ens_mean,0,'%')} / ${fmt(r.cloud_ens_mean,0,'%')}</td>
+          <td class="py-1.5 px-2 whitespace-nowrap">${r.wind_cardinal || ''} ${fmt((r.pred_ws10m_mean || 0) * 3.6, 0)} km/h</td>
+          <td class="py-1.5 px-2">${advs.length ? advs.join(' ') : '<span style="color:var(--ink-faint);">—</span>'}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderCityCharts() {
+      if (!currentCityPayload) return;
+      const rows = currentCityPayload.series_3h;
+      const showRaw = document.getElementById('toggleRawModels').checked;
+      const labels = rows.map(r => r.ist_label.replace(' IST', ''));
+      const pal = palette();
+      const compactXAxis = {
+        type: 'category',
+        data: labels,
+        axisLine: { lineStyle: { color: pal.border } },
+        axisLabel: {
+          color: pal.muted,
+          fontSize: 10,
+          interval: 7,
+          hideOverlap: true,
+          margin: 10,
+          formatter: (val) => {
+            const parts = String(val).split(' ');
+            return parts.length >= 3 ? `${parts[0]} ${parts[1]}\n${parts[2]}` : val;
+          },
+          lineHeight: 13,
+        },
+      };
+
+      const tooltipCfg = {
+        trigger: 'axis',
+        confine: true,
+        backgroundColor: pal.surface,
+        borderColor: pal.border,
+        textStyle: { color: pal.ink, fontSize: 11, fontFamily: 'IBM Plex Mono, monospace' },
+      };
+
+      // 1. Temperature Chart (clean non-overlapping legend, y-axis & x-axis)
+      if (!chartTemp) chartTemp = echarts.init(document.getElementById('chartTemp'));
+      const p10 = rows.map(r => r.pred_t2m_p10);
+      const bandSpan = rows.map(r => (r.pred_t2m_p90 !== null && r.pred_t2m_p10 !== null) ? Number((r.pred_t2m_p90 - r.pred_t2m_p10).toFixed(2)) : null);
+      const legendNames = ['Stacked ML (°C)', '30-Yr Climatology'];
+      const tSeries = [
+        { name: '_p10_floor', type: 'line', data: p10, lineStyle: { opacity: 0 }, stack: 'pi', symbol: 'none', silent: true, tooltip: { show: false } },
+        { name: '_pi_band', type: 'line', data: bandSpan, lineStyle: { opacity: 0 }, areaStyle: { color: pal.band }, stack: 'pi', symbol: 'none', silent: true, tooltip: { show: false } },
+        { name: 'Stacked ML (°C)', type: 'line', data: rows.map(r => r.pred_t2m_mean), smooth: true, showSymbol: false, lineStyle: { width: 2.8, color: pal.ink }, itemStyle: { color: pal.ink }, z: 6 },
+        { name: '30-Yr Climatology', type: 'line', data: rows.map(r => r.t2m_clim_mean), smooth: true, showSymbol: false, lineStyle: { width: 1.4, type: 'dashed', color: pal.clim }, itemStyle: { color: pal.clim } },
+      ];
+      if (showRaw) {
+        [
+          ['ecmwf_ifs_t2m', 'ECMWF IFS ★', pal.ecmwfIfs, 'solid', 2.0],
+          ['ecmwf_aifs_t2m', 'ECMWF AIFS', pal.ecmwfAifs, 'solid', 1.3],
+          ['icon_t2m', 'DWD ICON', pal.icon, 'solid', 1.3],
+          ['gfs_t2m', 'NOAA GFS', pal.gfs, 'dashed', 1.2],
+          ['gem_t2m', 'CMC GEM', pal.gem, 'dotted', 1.2],
+        ].forEach(([key, name, color, lineType, width]) => {
+          if (rows.some(r => r[key] !== null && r[key] !== undefined)) {
+            legendNames.push(name);
+            tSeries.push({ name, type: 'line', data: rows.map(r => r[key]), smooth: true, showSymbol: false, lineStyle: { width, opacity: 0.85, color, type: lineType }, itemStyle: { color } });
+          }
+        });
+      }
+      chartTemp.setOption({
+        backgroundColor: 'transparent',
+        tooltip: tooltipCfg,
+        legend: { top: 2, left: 'center', data: legendNames, textStyle: { color: pal.muted, fontSize: 10 }, itemGap: 12, type: 'scroll' },
+        grid: { left: 16, right: 16, top: 54, bottom: 12, containLabel: true },
+        xAxis: compactXAxis,
+        yAxis: { type: 'value', name: '°C', nameGap: 12, nameTextStyle: { color: pal.muted, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
+        series: tSeries,
+      }, true);
+
+      // 2. Per-Model 7-Day Rainfall Cards + Precipitation Chart
+      const modelColorMap = {
+        ml_blend: pal.ink,
+        ecmwf_ifs: pal.ecmwfIfs,
+        ecmwf_aifs: pal.ecmwfAifs,
+        icon: pal.icon,
+        gfs: pal.gfs,
+        gem: pal.gem,
+      };
+      const rainCardsEl = document.getElementById('modelRainCards');
+      const mSum = currentCityPayload.model_rain_summary || [];
+      rainCardsEl.innerHTML = mSum.map(m => {
+        const col = modelColorMap[m.model_key] || pal.ink;
+        const isTopRaw = m.model_key === 'ecmwf_ifs';
+        return `
+          <div class="panel-subtle rounded p-2" style="border-top: 3px solid ${col};">
+            <div class="text-[10px] font-semibold truncate" style="color: ${isTopRaw ? col : 'var(--ink-muted)'};">${m.label}</div>
+            <div class="text-base font-bold mono mt-0.5">${fmt(m.total_7d_mm, 1, ' mm')}</div>
+            <div class="text-[10px] mono" style="color: var(--ink-muted);">Peak 3h: ${fmt(m.peak_3h_mm, 1)} mm</div>
+          </div>`;
+      }).join('');
+
+      const showModelRain = document.getElementById('toggleModelRain').checked;
+      const pSeries = [
+        { name: 'Stacked ML Rain', type: 'bar', data: rows.map(r => r.pred_precip_3h), itemStyle: { color: pal.rainBar, borderRadius: [2, 2, 0, 0] } },
+        { name: 'ECMWF IFS ★', type: 'line', data: rows.map(r => r.ecmwf_ifs_precip_3h), smooth: false, showSymbol: false, lineStyle: { width: 2.0, color: pal.ecmwfIfs }, itemStyle: { color: pal.ecmwfIfs } },
+        { name: 'Calibrated PoP %', type: 'line', yAxisIndex: 1, data: rows.map(r => r.pred_pop_3h !== null ? Number((r.pred_pop_3h * 100).toFixed(1)) : null), smooth: true, showSymbol: false, lineStyle: { width: 2, color: pal.accentPop }, itemStyle: { color: pal.accentPop } },
+      ];
+      if (showModelRain) {
+        [
+          ['ecmwf_aifs_precip_3h', 'ECMWF AIFS', pal.ecmwfAifs, 1.4, 'solid'],
+          ['icon_precip_3h', 'DWD ICON', pal.icon, 1.4, 'solid'],
+          ['gfs_precip_3h', 'NOAA GFS', pal.gfs, 1.3, 'dashed'],
+          ['gem_precip_3h', 'CMC GEM', pal.gem, 1.3, 'dotted'],
+        ].forEach(([key, name, color, width, type]) => {
+          if (rows.some(r => r[key] !== null && r[key] !== undefined)) {
+            pSeries.push({ name, type: 'line', data: rows.map(r => r[key]), smooth: false, showSymbol: false, lineStyle: { width, color, type, opacity: 0.9 }, itemStyle: { color } });
+          }
+        });
+      }
+
+      if (!chartPrecip) chartPrecip = echarts.init(document.getElementById('chartPrecip'));
+      chartPrecip.setOption({
+        backgroundColor: 'transparent',
+        tooltip: tooltipCfg,
+        legend: { top: 2, left: 'center', textStyle: { color: pal.muted, fontSize: 10 }, itemGap: 12, type: 'scroll' },
+        grid: { left: 16, right: 16, top: 54, bottom: 12, containLabel: true },
+        xAxis: compactXAxis,
+        yAxis: [
+          { type: 'value', name: 'mm/3h', nameGap: 12, nameTextStyle: { color: pal.muted, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
+          { type: 'value', name: 'PoP %', nameGap: 12, min: 0, max: 100, nameTextStyle: { color: pal.accentPop, fontSize: 10 }, axisLabel: { color: pal.accentPop, fontSize: 10 }, splitLine: { show: false } },
+        ],
+        series: pSeries,
+      }, true);
+
+      // 3. Wind & z500 Chart
+      if (!chartWind) chartWind = echarts.init(document.getElementById('chartWind'));
+      chartWind.setOption({
+        backgroundColor: 'transparent',
+        tooltip: tooltipCfg,
+        legend: { top: 2, left: 'center', textStyle: { color: pal.muted, fontSize: 10 }, itemGap: 12, type: 'scroll' },
+        grid: { left: 16, right: 16, top: 54, bottom: 12, containLabel: true },
+        xAxis: compactXAxis,
+        yAxis: [
+          { type: 'value', name: 'm/s', nameGap: 12, nameTextStyle: { color: pal.windMain, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
+          { type: 'value', name: 'z500 (m)', nameGap: 12, scale: true, nameTextStyle: { color: pal.accentZ500, fontSize: 10 }, axisLabel: { color: pal.accentZ500, fontSize: 10 }, splitLine: { show: false } },
+        ],
+        series: [
+          { name: 'ML 10m Wind', type: 'line', data: rows.map(r => r.pred_ws10m_mean), smooth: true, showSymbol: false, lineStyle: { width: 2.4, color: pal.windMain }, itemStyle: { color: pal.windMain } },
+          { name: 'Wind P90', type: 'line', data: rows.map(r => r.pred_ws10m_p90), smooth: true, showSymbol: false, lineStyle: { width: 1.2, type: 'dotted', color: pal.muted }, itemStyle: { color: pal.muted } },
+          { name: '30-Yr Clim', type: 'line', data: rows.map(r => r.ws10m_clim_mean), smooth: true, showSymbol: false, lineStyle: { width: 1.2, type: 'dashed', color: pal.clim }, itemStyle: { color: pal.clim } },
+          { name: '500 hPa z500', type: 'line', yAxisIndex: 1, data: rows.map(r => r.z500), smooth: true, showSymbol: false, lineStyle: { width: 1.9, color: pal.accentZ500 }, itemStyle: { color: pal.accentZ500 } },
+        ],
+      }, true);
+    }
+
+    async function loadImdBoard() {
+      const resp = await fetch('/api/imd/major-cities');
+      const data = await resp.json();
+      document.getElementById('imdUpdatedText').textContent = `Last IMD/Synoptic sync: ${data.updated_at_utc ? new Date(data.updated_at_utc).toLocaleString('en-IN') : '—'} (${data.live_error_summary?.n_live_cities || 0} major cities reporting live)`;
+
+      const s = data.live_error_summary || {};
+      const cards = [
+        ['ml_blend', 'ML Blend Live MAE'],
+        ['ecmwf_ifs', 'ECMWF IFS Live MAE'],
+        ['ecmwf_aifs', 'ECMWF AIFS Live MAE'],
+        ['gfs', 'NOAA GFS Live MAE'],
+        ['icon', 'DWD ICON Live MAE'],
+        ['gem', 'CMC GEM Live MAE'],
+      ].filter(([k]) => s[k]);
+
+      document.getElementById('liveErrCards').innerHTML = cards.map(([k, lbl], idx) => `
+        <div class="panel rounded p-3" style="${idx === 0 ? 'border-color: var(--border-strong);' : ''}">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">${lbl}</div>
+          <div class="text-xl font-bold mono mt-0.5">${s[k].mae_c}°C</div>
+          <div class="text-[11px] mono" style="color: var(--ink-muted);">Bias ${s[k].bias_c >= 0 ? '+' : ''}${s[k].bias_c}°C</div>
+        </div>`).join('');
+
+      document.getElementById('imdTableBody').innerHTML = data.cities.map(c => {
+        const err = c.live_ml_err_c;
+        const errTxt = (err === null || err === undefined) ? '—' : `${err >= 0 ? '+' : ''}${Number(err).toFixed(1)}°`;
+        return `
+          <tr class="cursor-pointer hover:opacity-75" onclick="switchTab('forecast'); selectStation('${c.station_id}')">
+            <td class="py-2.5 px-3 font-semibold">${c.name} <span class="font-normal text-xs" style="color: var(--ink-muted);">(${c.state})</span></td>
+            <td class="py-2.5 px-3 mono font-bold text-base">${fmt(c.imd_current_temp_c, 1, '°C')}</td>
+            <td class="py-2.5 px-3 mono">${fmt(c.pred_t2m_mean, 1, '°C')} <span class="text-xs" style="color: var(--ink-muted);">(${errTxt})</span></td>
+            <td class="py-2.5 px-3 mono text-xs" style="color: var(--ink-muted);">${fmt(c.ecmwf_ifs_t2m, 1)}° / ${fmt(c.gfs_t2m, 1)}°</td>
+            <td class="py-2.5 px-3 mono text-xs">${fmt(c.imd_current_rh_pct, 0, '%')} · ${fmt(c.imd_current_wind_kmh, 1, ' km/h')}</td>
+            <td class="py-2.5 px-3 mono text-xs font-medium">${fmt(c.t2m_min_c, 1)}° / ${fmt(c.t2m_max_c, 1)}°C</td>
+            <td class="py-2.5 px-3 text-xs" style="color: var(--ink-muted);">${c.imd_source || '—'} · ${c.imd_obs_time ? String(c.imd_obs_time).slice(11, 16) + 'Z' : ''}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function loadCompare() {
+      const a = document.getElementById('cmpCityA').value || 'IN_DEL_SAF';
+      const b = document.getElementById('cmpCityB').value || 'IN_SXR';
+      const resp = await fetch(`/api/compare?a=${a}&b=${b}`);
+      const data = await resp.json();
+      const sa = data.station_a, sb = data.station_b;
+      const pal = palette();
+
+      const sumCard = (obj, solid) => {
+        const totRain = obj.daily.reduce((acc, d) => acc + (d.precip_24h_mm || 0), 0);
+        const minT = Math.min(...obj.daily.map(d => d.t2m_min_c));
+        const maxT = Math.max(...obj.daily.map(d => d.t2m_max_c));
+        const maxPop = Math.max(...obj.daily.map(d => d.pop_max_pct));
+        return `
+          <div class="panel rounded p-4" style="${solid ? 'border-color: var(--border-strong);' : ''}">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold">${obj.station.name}, ${obj.station.state}</h3>
+              <span class="text-xs mono" style="color: var(--ink-muted);">${solid ? 'Solid Line' : 'Dashed Line'} · ${obj.station.elevation_m}m</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2 mt-3 text-center mono">
+              <div class="panel-subtle rounded p-2"><div class="text-[10px]" style="color: var(--ink-muted);">IMD Live</div><div class="text-sm font-bold">${fmt(obj.imd.imd_current_temp_c, 1, '°C')}</div></div>
+              <div class="panel-subtle rounded p-2"><div class="text-[10px]" style="color: var(--ink-muted);">7d Range</div><div class="text-sm font-bold">${fmt(minT, 1)}°/${fmt(maxT, 1)}°</div></div>
+              <div class="panel-subtle rounded p-2"><div class="text-[10px]" style="color: var(--ink-muted);">7d Rain</div><div class="text-sm font-bold">${fmt(totRain, 1, 'mm')}</div></div>
+              <div class="panel-subtle rounded p-2"><div class="text-[10px]" style="color: var(--ink-muted);">Peak PoP</div><div class="text-sm font-bold">${fmt(maxPop, 0, '%')}</div></div>
+            </div>
+          </div>`;
+      };
+      document.getElementById('cmpSummaryCards').innerHTML = sumCard(sa, true) + sumCard(sb, false);
+
+      const tooltipCfg = { trigger: 'axis', confine: true, backgroundColor: pal.surface, borderColor: pal.border, textStyle: { color: pal.ink, fontSize: 11, fontFamily: 'IBM Plex Mono, monospace' } };
+      const labels = sa.series_3h.map(r => r.ist_label.replace(' IST', ''));
+      const cmpXAxis = {
+        type: 'category',
+        data: labels,
+        axisLine: { lineStyle: { color: pal.border } },
+        axisLabel: {
+          color: pal.muted, fontSize: 10, interval: 7, hideOverlap: true, margin: 10, lineHeight: 13,
+          formatter: (v) => { const p = String(v).split(' '); return p.length >= 3 ? `${p[0]} ${p[1]}\n${p[2]}` : v; },
+        },
+      };
+
+      if (!chartCmpTemp) chartCmpTemp = echarts.init(document.getElementById('chartCmpTemp'));
+      chartCmpTemp.setOption({
+        backgroundColor: 'transparent',
+        tooltip: tooltipCfg,
+        legend: { top: 2, left: 'center', textStyle: { color: pal.muted, fontSize: 11 } },
+        grid: { left: 16, right: 16, top: 52, bottom: 12, containLabel: true },
+        xAxis: cmpXAxis,
+        yAxis: { type: 'value', name: '°C', nameGap: 12, nameTextStyle: { color: pal.muted, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
+        series: [
+          { name: sa.station.name, type: 'line', data: sa.series_3h.map(r => r.pred_t2m_mean), smooth: true, showSymbol: false, lineStyle: { width: 2.6, color: pal.ecmwfIfs }, itemStyle: { color: pal.ecmwfIfs } },
+          { name: sb.station.name, type: 'line', data: sb.series_3h.map(r => r.pred_t2m_mean), smooth: true, showSymbol: false, lineStyle: { width: 2.4, color: pal.gem }, itemStyle: { color: pal.gem } },
+        ],
+      }, true);
+
+      if (!chartCmpPrecip) chartCmpPrecip = echarts.init(document.getElementById('chartCmpPrecip'));
+      chartCmpPrecip.setOption({
+        backgroundColor: 'transparent',
+        tooltip: tooltipCfg,
+        legend: { top: 2, left: 'center', textStyle: { color: pal.muted, fontSize: 11 } },
+        grid: { left: 16, right: 16, top: 52, bottom: 12, containLabel: true },
+        xAxis: cmpXAxis,
+        yAxis: { type: 'value', name: 'mm/3h', nameGap: 12, nameTextStyle: { color: pal.muted, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
+        series: [
+          { name: sa.station.name, type: 'bar', data: sa.series_3h.map(r => r.pred_precip_3h), itemStyle: { color: pal.ecmwfIfs } },
+          { name: sb.station.name, type: 'bar', data: sb.series_3h.map(r => r.pred_precip_3h), itemStyle: { color: pal.gem } },
+        ],
+      }, true);
+      setTimeout(resizeCharts, 60);
+    }
+
+    async function refreshIMD() {
+      const btn = document.getElementById('refreshImdBtn');
+      btn.textContent = '↻ Polling...';
+      try {
+        await fetch('/api/refresh-imd', { method: 'POST' });
+        await loadOverview();
+        if (!document.getElementById('panel-imd').classList.contains('hidden')) await loadImdBoard();
+      } finally {
+        btn.textContent = '↻ Refresh IMD';
+      }
+    }
+
+    async function refreshAllLive() {
+      const btn = document.getElementById('refreshAllBtn');
+      btn.textContent = 'Running...';
+      btn.disabled = true;
+      try {
+        await fetch('/api/refresh-all', { method: 'POST' });
+        await loadOverview();
+      } finally {
+        btn.textContent = 'Run Live Cycle';
+        btn.disabled = false;
+      }
+    }
+
+    async function loadVerification() {
+      const [resp, lResp, sResp] = await Promise.all([
+        fetch('/api/verification'),
+        fetch('/api/live-ledger'),
+        fetch('/api/station-calibration'),
+      ]);
+      lastVerification = await resp.json();
+      const ledger = lResp.ok ? await lResp.json() : null;
+      const stCal = sResp.ok ? await sResp.json() : null;
+      renderVerification(lastVerification);
+      if (stCal && stCal.available) renderStationCalibration(stCal);
+      if (ledger) renderLiveLedger(ledger);
+    }
+
+    function renderStationCalibration(sc) {
+      const ov = sc.overall || {};
+      const p2 = ov.phase2a_station_cal || {};
+      const p1 = ov.phase1c_grid_ml || {};
+      const ifs = ov.ecmwf_ifs || {};
+      const ws2 = ov.ws_phase2a_cal || {};
+      const ws1 = ov.ws_phase1c_grid || {};
+      document.getElementById('stationCalBadge').textContent = `+${ov.skill_vs_phase1c_pct ?? 0}% vs Grid ML · +${ov.skill_vs_ecmwf_ifs_pct ?? 0}% vs IFS`;
+      document.getElementById('stationCalMeta').textContent =
+        `Strict Dec 7–23 holdout against ${(sc.n_test_station_matches || 0).toLocaleString()} real IMD/WMO thermometer readings (${sc.n_stations_calibrated || 0} calibrated stations, trained strictly pre-Nov 30).`;
+
+      document.getElementById('stationCalKpis').innerHTML = `
+        <div class="panel rounded p-3" style="border-color: var(--border-strong);">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">Station Temp RMSE</div>
+          <div class="text-xl font-bold mono mt-0.5">${fmt(p2.rmse, 3, '°C')}</div>
+          <div class="text-[11px]" style="color: var(--ink-muted);">was ${fmt(p1.rmse, 3, '°C')} (<b>+${ov.skill_vs_phase1c_pct}%</b>)</div>
+        </div>
+        <div class="panel rounded p-3">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">vs ECMWF IFS (Station)</div>
+          <div class="text-xl font-bold mono mt-0.5">+${ov.skill_vs_ecmwf_ifs_pct}%</div>
+          <div class="text-[11px]" style="color: var(--ink-muted);">ECMWF IFS raw: ${fmt(ifs.rmse, 3, '°C')}</div>
+        </div>
+        <div class="panel rounded p-3">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">Station CQR PI80</div>
+          <div class="text-xl font-bold mono mt-0.5">${((ov.pi80_coverage_cal || 0) * 100).toFixed(1)}%</div>
+          <div class="text-[11px]" style="color: var(--ink-muted);">MAE: ${fmt(p2.mae, 2, '°C')} · Bias: ${p2.bias >= 0 ? '+' : ''}${fmt(p2.bias, 2, '°C')}</div>
+        </div>
+        <div class="panel rounded p-3">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">Station Wind RMSE</div>
+          <div class="text-xl font-bold mono mt-0.5">${fmt(ws2.rmse, 3, ' m/s')}</div>
+          <div class="text-[11px]" style="color: var(--ink-muted);">was ${fmt(ws1.rmse, 3, ' m/s')} (Grid ML)</div>
+        </div>`;
+
+      const rows = sc.by_station || [];
+      document.getElementById('stationCalTableBox').innerHTML = `
+        <table class="w-full text-left text-xs">
+          <thead class="text-[10px] uppercase border-b sticky top-0" style="background:var(--surface);border-color:var(--border);color:var(--ink-muted);">
+            <tr>
+              <th class="py-1.5 px-2">City (IMD/WMO)</th>
+              <th class="py-1.5 px-2">ECMWF IFS</th>
+              <th class="py-1.5 px-2">Before (Grid ML)</th>
+              <th class="py-1.5 px-2">After (Phase 2A)</th>
+              <th class="py-1.5 px-2">Bias (Before → After)</th>
+              <th class="py-1.5 px-2">RMSE Gain</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y mono" style="border-color:var(--border);">
+            ${rows.map(r => `
+              <tr>
+                <td class="py-1.5 px-2 font-sans font-medium">${r.name}</td>
+                <td class="py-1.5 px-2" style="color:var(--ink-muted);">${r.rmse_ifs.toFixed(2)}°</td>
+                <td class="py-1.5 px-2">${r.rmse_before.toFixed(2)}°</td>
+                <td class="py-1.5 px-2 font-bold">${r.rmse_after.toFixed(2)}°</td>
+                <td class="py-1.5 px-2">${r.bias_before >= 0 ? '+' : ''}${r.bias_before.toFixed(2)}° → ${r.bias_after >= 0 ? '+' : ''}${r.bias_after.toFixed(2)}°</td>
+                <td class="py-1.5 px-2 font-semibold" style="color:${r.gain_pct >= 0 ? '#15803d' : '#b91c1c'};">${r.gain_pct >= 0 ? '+' : ''}${r.gain_pct.toFixed(1)}%</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    function renderLiveLedger(ledger) {
+      document.getElementById('ledgerRunsBadge').textContent = `${ledger.archived_runs_count || 0} frozen run(s) archived`;
+      const imdV = ledger.imd_station_verification || {};
+      const obsV = ledger.obs_verification || {};
+      document.getElementById('ledgerMeta').textContent =
+        `Archived cycles: ${(ledger.archived_runs || []).slice(-5).join(', ') || 'None yet'} · Matched live IMD readings: ${imdV.n_matched || 0} · Matched 3h obs: ${obsV.n_matched || 0}`;
+
+      const matches = imdV.recent_matches || [];
+      const box = document.getElementById('ledgerMatchesBox');
+      if (!matches.length) {
+        box.innerHTML = `<div class="text-xs py-2" style="color:var(--ink-muted);">Frozen Dec 25 run archived! As new IMD/synoptic readings and 3-hourly observations arrive over the next 30 days, forward forecast errors will automatically populate here.</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <table class="w-full text-left text-xs">
+          <thead class="text-[10px] uppercase border-b" style="border-color:var(--border);color:var(--ink-muted);">
+            <tr>
+              <th class="py-1.5 px-2">Station</th>
+              <th class="py-1.5 px-2">Valid IST</th>
+              <th class="py-1.5 px-2">Lead</th>
+              <th class="py-1.5 px-2">IMD Observed</th>
+              <th class="py-1.5 px-2">ML Forecast</th>
+              <th class="py-1.5 px-2">ECMWF IFS</th>
+              <th class="py-1.5 px-2">ML Error</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y mono" style="border-color:var(--border);">
+            ${matches.slice(0, 12).map(m => `
+              <tr>
+                <td class="py-1.5 px-2 font-sans font-medium">${m.station}</td>
+                <td class="py-1.5 px-2">${m.ist_label}</td>
+                <td class="py-1.5 px-2">+${m.lead_hours}h</td>
+                <td class="py-1.5 px-2 font-bold">${fmt(m.imd_obs_c,1,'°C')}</td>
+                <td class="py-1.5 px-2">${fmt(m.ml_pred_c,1,'°C')}</td>
+                <td class="py-1.5 px-2">${fmt(m.ifs_pred_c,1,'°C')}</td>
+                <td class="py-1.5 px-2 font-semibold">${m.err_c >= 0 ? '+' : ''}${fmt(m.err_c,1,'°C')}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    function renderVerification(sc) {
+      const ov = sc.overall;
+      const pal = palette();
+      const tooltipCfg = { trigger: 'axis', backgroundColor: pal.surface, borderColor: pal.border, textStyle: { color: pal.ink, fontSize: 11, fontFamily: 'IBM Plex Mono, monospace' } };
+
+      document.getElementById('verifyVersion').textContent = sc.model_version || 'NW India Multi-Model Stack';
+      document.getElementById('verifySplitMeta').textContent = `Train: ${sc.split_info.n_train_rows?.toLocaleString() || '—'} rows · Features: ${sc.split_info.n_features} · Holdout Test: ${sc.split_info.n_test_rows.toLocaleString()} rows (${sc.split_info.test_range[0].slice(0,10)} to ${sc.split_info.test_range[1].slice(0,10)})`;
+
+      document.getElementById('verifyKpis').innerHTML = `
+        <div class="panel rounded p-3.5" style="border-color: var(--border-strong);">
+          <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">2m Temp RMSE (Holdout)</div>
+          <div class="text-2xl font-bold mono mt-0.5">${ov.t2m.ml_ensemble.rmse}°C</div>
+          <div class="text-xs mt-0.5" style="color: var(--ink-muted);">vs Raw Ens ${ov.t2m.raw_ens_mean.rmse}°C (<b>+${ov.t2m.skill_vs_ens_mean_pct}% skill</b>)</div>
+        </div>
+        <div class="panel rounded p-3.5">
+          <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">CQR 80% PI Coverage</div>
+          <div class="text-2xl font-bold mono mt-0.5">${(ov.t2m.ml_pi80_coverage * 100).toFixed(1)}%</div>
+          <div class="text-xs mt-0.5" style="color: var(--ink-muted);">Target: 80.0% (Conformal P10–P90)</div>
+        </div>
+        <div class="panel rounded p-3.5">
+          <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">Precip Brier Score</div>
+          <div class="text-2xl font-bold mono mt-0.5">${ov.precip_3h.ml_ensemble.brier}</div>
+          <div class="text-xs mt-0.5" style="color: var(--ink-muted);">BSS vs Clim: <b>${ov.precip_3h.ml_ensemble.bss_vs_clim}</b> · CSI: <b>${ov.precip_3h.ml_ensemble.csi_0p1}</b></div>
+        </div>
+        <div class="panel rounded p-3.5">
+          <div class="text-[11px] uppercase tracking-wider" style="color: var(--ink-muted);">10m Wind RMSE (Holdout)</div>
+          <div class="text-2xl font-bold mono mt-0.5">${ov.ws10m.ml_ensemble.rmse} m/s</div>
+          <div class="text-xs mt-0.5" style="color: var(--ink-muted);">vs Raw Ens ${ov.ws10m.raw_ens_mean.rmse} m/s (<b>+${ov.ws10m.skill_vs_ens_mean_pct}% skill</b>)</div>
+        </div>
+      `;
+
+      const days = ['day_1', 'day_2', 'day_3', 'day_4', 'day_5', 'day_6', 'day_7'].filter(d => sc.by_lead_day[d]);
+      const dayLabels = days.map(d => 'Day ' + d.split('_')[1]);
+      if (!chartLead) chartLead = echarts.init(document.getElementById('chartLeadRmse'));
+      const modelDefs = [
+        ['ml_ensemble', 'Phase 1C Stack (#1)', pal.ink, 3.0, 'solid'],
+        ['ecmwf_ifs', 'ECMWF IFS ★ (#1 Raw)', pal.ecmwfIfs, 2.3, 'solid'],
+        ['raw_ens_mean', 'Raw Ens Mean', pal.muted, 1.8, 'dashed'],
+        ['icon', 'DWD ICON', pal.icon, 1.5, 'solid'],
+        ['gfs', 'NOAA GFS', pal.gfs, 1.5, 'dashed'],
+        ['gem', 'CMC GEM', pal.gem, 1.5, 'dotted'],
+        ['climatology', '30-Yr Clim', pal.clim, 1.3, 'dashed'],
+      ];
+      chartLead.setOption({
+        backgroundColor: 'transparent',
+        tooltip: tooltipCfg,
+        legend: { top: 2, left: 'center', textStyle: { color: pal.muted, fontSize: 10 }, itemGap: 12, type: 'scroll' },
+        grid: { left: 16, right: 16, top: 54, bottom: 12, containLabel: true },
+        xAxis: { type: 'category', data: dayLabels, axisLine: { lineStyle: { color: pal.border } }, axisLabel: { color: pal.muted } },
+        yAxis: { type: 'value', name: 'RMSE (°C)', nameGap: 12, nameTextStyle: { color: pal.muted, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
+        series: modelDefs.map(([key, name, color, width, type]) => ({
+          name,
+          type: 'line',
+          data: days.map(d => sc.by_lead_day[d].t2m[key]?.rmse ?? null),
+          smooth: true,
+          lineStyle: { width, color, type },
+          itemStyle: { color },
+        })),
+      }, true);
+
+      if (!chartImp) chartImp = echarts.init(document.getElementById('chartFeatImp'));
+      const entries = Object.entries(sc.top_t2m_features || {}).reverse();
+      chartImp.setOption({
+        backgroundColor: 'transparent',
+        tooltip: tooltipCfg,
+        grid: { left: 10, right: 20, top: 10, bottom: 16, containLabel: true },
+        xAxis: { type: 'value', axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
+        yAxis: { type: 'category', data: entries.map(e => e[0]), axisLabel: { color: pal.ink, fontSize: 10, fontFamily: 'IBM Plex Mono, monospace' } },
+        series: [{ type: 'bar', data: entries.map(e => e[1]), itemStyle: { color: pal.ink, borderRadius: [0, 2, 2, 0] } }],
+      }, true);
+
+      document.getElementById('subRegionTable').innerHTML = Object.entries(sc.by_sub_region).map(([reg, m]) => `
+        <tr>
+          <td class="py-2 px-2 font-semibold font-sans">${REGION_LABELS[reg] || reg}</td>
+          <td class="py-2 px-2 font-bold">${m.t2m.ml_ensemble.rmse}°</td>
+          <td class="py-2 px-2" style="color: var(--ink-muted);">${m.t2m.raw_ens_mean.rmse}°</td>
+          <td class="py-2 px-2 font-semibold">+${m.t2m.skill_vs_ens_mean_pct}%</td>
+          <td class="py-2 px-2">${(m.t2m.ml_pi80_coverage * 100).toFixed(1)}%</td>
+          <td class="py-2 px-2">${m.precip_3h.ml_ensemble.brier}</td>
+          <td class="py-2 px-2">${m.ws10m.ml_ensemble.rmse} m/s</td>
+        </tr>`).join('');
+
+      document.getElementById('stackWeightsTable').innerHTML = Object.entries(sc.stacking || {}).map(([b, s]) => `
+        <tr>
+          <td class="py-2 px-2 font-semibold uppercase font-sans">${b}</td>
+          <td class="py-2 px-2">${(s.t2m_anchor_ifs_icon_gfs_gem || []).map(w => (w * 100).toFixed(0) + '%').join(' / ') || '—'}</td>
+          <td class="py-2 px-2">${s.t2m_weights_lgb_xgb_hgb.map(w => (w * 100).toFixed(0) + '%').join(' / ')}</td>
+          <td class="py-2 px-2">±${s.t2m_cqr_margin_c}°C</td>
+        </tr>`).join('');
+
+      setTimeout(resizeCharts, 60);
+    }
+
+    initMap();
+    loadOverview();
+  </script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+# Open-Source Multi-Model Weather Inputs & Endpoints
+models:
+  ecmwf_ifs:
+    open_meteo_id: ecmwf_ifs025
+    label: "ECMWF IFS 0.25°"
+    type: nwp
+    resolution_km: 25
+    supports_previous_runs: true
+  ecmwf_aifs:
+    open_meteo_id: ecmwf_aifs025_single
+    label: "ECMWF AIFS 0.25° (AI)"
+    type: ai
+    resolution_km: 25
+    supports_previous_runs: false
+  gfs:
+    open_meteo_id: gfs_global
+    label: "NOAA GFS 0.25°"
+    type: nwp
+    resolution_km: 25
+    supports_previous_runs: true
+  icon:
+    open_meteo_id: icon_global
+    label: "DWD ICON 13km"
+    type: nwp
+    resolution_km: 13
+    supports_previous_runs: true
+  gem:
+    open_meteo_id: gem_global
+    label: "CMC GEM 15km"
+    type: nwp
+    resolution_km: 15
+    supports_previous_runs: true
+
+endpoints:
+  open_meteo_forecast: "https://api.open-meteo.com/v1/forecast"
+  open_meteo_previous_runs: "https://previous-runs-api.open-meteo.com/v1/forecast"
+  open_meteo_archive: "https://archive-api.open-meteo.com/v1/archive"
+  imd_current_wx: "https://mausam.imd.gov.in/api/current_wx_api.php"
+  imd_city_forecast: "https://city.imd.gov.in/api/cityweather.php"
+
+variables:
+  # Core targets + high-value meteorological covariates
+  surface_hourly:
+    - temperature_2m
+    - precipitation
+    - wind_speed_10m
+    - wind_direction_10m
+    - dew_point_2m
+    - relative_humidity_2m
+    - pressure_msl
+    - cloud_cover
+    - shortwave_radiation
+  # Upper-air synoptic covariates (supported on GFS / ICON / ECMWF forecast API)
+  upper_air_hourly:
+    - temperature_850hPa
+    - geopotential_height_500hPa
+    - relative_humidity_700hPa
+    - cape
+
+training:
+  horizon_days: 7
+  step_hours: 3
+  climatology_start_year: 2010
+  climatology_end_year: 2024
+  climatology_window_days: 7
+  previous_runs_days: [0, 1, 2, 3, 4, 5, 6]
+  purge_gap_days: 7

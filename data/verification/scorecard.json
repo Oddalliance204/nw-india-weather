@@ -1,0 +1,1453 @@
+{
+  "model_version": "Phase 1C (ECMWF-Anchored Skill Baseline + LGB/XGB/HistGB Stack + CQR)",
+  "split_info": {
+    "train_range": [
+      "2025-11-25 00:00:00+00:00",
+      "2026-11-05 00:00:00+00:00"
+    ],
+    "val_range": [
+      "2026-11-12 00:00:00+00:00",
+      "2026-11-30 00:00:00+00:00"
+    ],
+    "test_range": [
+      "2026-12-07 00:00:00+00:00",
+      "2026-12-23 00:00:00+00:00"
+    ],
+    "n_train_rows": 239325,
+    "n_features": 125,
+    "n_test_rows": 19175
+  },
+  "stacking": {
+    "short": {
+      "t2m_anchor_ifs_icon_gfs_gem": [
+        0.7533,
+        0.0943,
+        0.1524,
+        0.0
+      ],
+      "ws10m_anchor_ifs_icon_gfs_gem": [
+        0.7507,
+        0.0988,
+        0.0559,
+        0.0946
+      ],
+      "t2m_weights_lgb_xgb_hgb": [
+        0.7238,
+        0.1054,
+        0.1708
+      ],
+      "t2m_cqr_margin_c": 0.044,
+      "pop_weights_lgb_xgb": [
+        0.5,
+        0.5
+      ],
+      "ws10m_weights_lgb_xgb_hgb": [
+        0.7061,
+        0.2509,
+        0.0431
+      ],
+      "ws10m_cqr_margin_ms": 0.034
+    },
+    "medium": {
+      "t2m_anchor_ifs_icon_gfs_gem": [
+        0.728,
+        0.132,
+        0.1388,
+        0.0011
+      ],
+      "ws10m_anchor_ifs_icon_gfs_gem": [
+        0.5899,
+        0.2012,
+        0.0551,
+        0.1538
+      ],
+      "t2m_weights_lgb_xgb_hgb": [
+        0.229,
+        0.0852,
+        0.6859
+      ],
+      "t2m_cqr_margin_c": 0.037,
+      "pop_weights_lgb_xgb": [
+        0.5,
+        0.5
+      ],
+      "ws10m_weights_lgb_xgb_hgb": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "ws10m_cqr_margin_ms": 0.046
+    },
+    "extended": {
+      "t2m_anchor_ifs_icon_gfs_gem": [
+        0.6451,
+        0.1373,
+        0.1603,
+        0.0574
+      ],
+      "ws10m_anchor_ifs_icon_gfs_gem": [
+        0.5578,
+        0.2043,
+        0.0714,
+        0.1665
+      ],
+      "t2m_weights_lgb_xgb_hgb": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "t2m_cqr_margin_c": 0.127,
+      "pop_weights_lgb_xgb": [
+        0.5,
+        0.5
+      ],
+      "ws10m_weights_lgb_xgb_hgb": [
+        0.3333,
+        0.3333,
+        0.3333
+      ],
+      "ws10m_cqr_margin_ms": 0.023
+    }
+  },
+  "overall": {
+    "n_samples": 19175,
+    "t2m": {
+      "ml_ensemble": {
+        "rmse": 1.059,
+        "mae": 0.77,
+        "bias": -0.277
+      },
+      "skill_anchor": {
+        "rmse": 1.172,
+        "mae": 0.864,
+        "bias": 0.016
+      },
+      "raw_ens_mean": {
+        "rmse": 1.528,
+        "mae": 1.126,
+        "bias": -0.022
+      },
+      "climatology": {
+        "rmse": 2.778,
+        "mae": 2.225,
+        "bias": -0.276
+      },
+      "ecmwf_ifs": {
+        "rmse": 1.352,
+        "mae": 0.989,
+        "bias": -0.346
+      },
+      "gfs": {
+        "rmse": 2.807,
+        "mae": 2.267,
+        "bias": 1.73
+      },
+      "icon": {
+        "rmse": 2.379,
+        "mae": 1.647,
+        "bias": 0.401
+      },
+      "gem": {
+        "rmse": 3.424,
+        "mae": 2.725,
+        "bias": -1.873
+      },
+      "ml_pi80_coverage": 0.787,
+      "skill_vs_ens_mean_pct": 30.69
+    },
+    "precip_3h": {
+      "ml_ensemble": {
+        "brier": 0.0328,
+        "bss_vs_clim": 0.52,
+        "bss_vs_raw_ens": 0.103,
+        "rmse_mm": 0.704,
+        "mae_mm": 0.12,
+        "csi_0p1": 0.552
+      },
+      "raw_ens_mean": {
+        "brier": 0.0365,
+        "rmse_mm": 0.743,
+        "mae_mm": 0.121,
+        "csi_0p1": 0.541
+      },
+      "climatology": {
+        "brier": 0.0683
+      }
+    },
+    "ws10m": {
+      "ml_ensemble": {
+        "rmse": 0.56,
+        "mae": 0.417,
+        "bias": -0.054
+      },
+      "skill_anchor": {
+        "rmse": 0.629,
+        "mae": 0.479,
+        "bias": -0.012
+      },
+      "raw_ens_mean": {
+        "rmse": 0.728,
+        "mae": 0.569,
+        "bias": 0.153
+      },
+      "climatology": {
+        "rmse": 0.926,
+        "mae": 0.747,
+        "bias": 0.389
+      },
+      "ecmwf_ifs": {
+        "rmse": 0.7,
+        "mae": 0.517,
+        "bias": -0.078
+      },
+      "gfs": {
+        "rmse": 1.311,
+        "mae": 1.031,
+        "bias": 0.729
+      },
+      "icon": {
+        "rmse": 0.921,
+        "mae": 0.727,
+        "bias": -0.155
+      },
+      "gem": {
+        "rmse": 1.064,
+        "mae": 0.813,
+        "bias": 0.117
+      },
+      "ml_pi80_coverage": 0.78,
+      "skill_vs_ens_mean_pct": 23.08
+    }
+  },
+  "by_lead_day": {
+    "day_1": {
+      "n_samples": 3375,
+      "t2m": {
+        "ml_ensemble": {
+          "rmse": 0.572,
+          "mae": 0.382,
+          "bias": -0.004
+        },
+        "skill_anchor": {
+          "rmse": 0.86,
+          "mae": 0.611,
+          "bias": -0.015
+        },
+        "raw_ens_mean": {
+          "rmse": 1.393,
+          "mae": 0.992,
+          "bias": 0.083
+        },
+        "climatology": {
+          "rmse": 2.813,
+          "mae": 2.257,
+          "bias": -0.344
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.935,
+          "mae": 0.666,
+          "bias": -0.357
+        },
+        "gfs": {
+          "rmse": 2.415,
+          "mae": 1.874,
+          "bias": 1.306
+        },
+        "icon": {
+          "rmse": 2.315,
+          "mae": 1.54,
+          "bias": 0.584
+        },
+        "gem": {
+          "rmse": 2.727,
+          "mae": 2.204,
+          "bias": -1.201
+        },
+        "ml_pi80_coverage": 0.776,
+        "skill_vs_ens_mean_pct": 58.94
+      },
+      "precip_3h": {
+        "ml_ensemble": {
+          "brier": 0.0187,
+          "bss_vs_clim": 0.749,
+          "bss_vs_raw_ens": 0.332,
+          "rmse_mm": 0.483,
+          "mae_mm": 0.088,
+          "csi_0p1": 0.726
+        },
+        "raw_ens_mean": {
+          "brier": 0.0279,
+          "rmse_mm": 0.642,
+          "mae_mm": 0.109,
+          "csi_0p1": 0.701
+        },
+        "climatology": {
+          "brier": 0.0743
+        }
+      },
+      "ws10m": {
+        "ml_ensemble": {
+          "rmse": 0.357,
+          "mae": 0.257,
+          "bias": -0.016
+        },
+        "skill_anchor": {
+          "rmse": 0.446,
+          "mae": 0.334,
+          "bias": 0.003
+        },
+        "raw_ens_mean": {
+          "rmse": 0.63,
+          "mae": 0.493,
+          "bias": 0.132
+        },
+        "climatology": {
+          "rmse": 0.925,
+          "mae": 0.744,
+          "bias": 0.353
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.46,
+          "mae": 0.324,
+          "bias": -0.029
+        },
+        "gfs": {
+          "rmse": 1.202,
+          "mae": 0.949,
+          "bias": 0.69
+        },
+        "icon": {
+          "rmse": 0.897,
+          "mae": 0.709,
+          "bias": -0.2
+        },
+        "gem": {
+          "rmse": 0.997,
+          "mae": 0.748,
+          "bias": 0.068
+        },
+        "ml_pi80_coverage": 0.803,
+        "skill_vs_ens_mean_pct": 43.33
+      }
+    },
+    "day_2": {
+      "n_samples": 3175,
+      "t2m": {
+        "ml_ensemble": {
+          "rmse": 0.8,
+          "mae": 0.579,
+          "bias": -0.064
+        },
+        "skill_anchor": {
+          "rmse": 1.025,
+          "mae": 0.757,
+          "bias": -0.015
+        },
+        "raw_ens_mean": {
+          "rmse": 1.392,
+          "mae": 1.012,
+          "bias": 0.027
+        },
+        "climatology": {
+          "rmse": 2.811,
+          "mae": 2.262,
+          "bias": -0.406
+        },
+        "ecmwf_ifs": {
+          "rmse": 1.175,
+          "mae": 0.885,
+          "bias": -0.403
+        },
+        "gfs": {
+          "rmse": 2.639,
+          "mae": 2.117,
+          "bias": 1.619
+        },
+        "icon": {
+          "rmse": 2.267,
+          "mae": 1.548,
+          "bias": 0.441
+        },
+        "gem": {
+          "rmse": 3.022,
+          "mae": 2.434,
+          "bias": -1.548
+        },
+        "ml_pi80_coverage": 0.799,
+        "skill_vs_ens_mean_pct": 42.53
+      },
+      "precip_3h": {
+        "ml_ensemble": {
+          "brier": 0.0361,
+          "bss_vs_clim": 0.54,
+          "bss_vs_raw_ens": 0.024,
+          "rmse_mm": 0.775,
+          "mae_mm": 0.141,
+          "csi_0p1": 0.623
+        },
+        "raw_ens_mean": {
+          "brier": 0.037,
+          "rmse_mm": 0.795,
+          "mae_mm": 0.139,
+          "csi_0p1": 0.594
+        },
+        "climatology": {
+          "brier": 0.0784
+        }
+      },
+      "ws10m": {
+        "ml_ensemble": {
+          "rmse": 0.508,
+          "mae": 0.381,
+          "bias": -0.033
+        },
+        "skill_anchor": {
+          "rmse": 0.587,
+          "mae": 0.446,
+          "bias": -0.029
+        },
+        "raw_ens_mean": {
+          "rmse": 0.682,
+          "mae": 0.53,
+          "bias": 0.141
+        },
+        "climatology": {
+          "rmse": 0.915,
+          "mae": 0.737,
+          "bias": 0.377
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.639,
+          "mae": 0.478,
+          "bias": -0.084
+        },
+        "gfs": {
+          "rmse": 1.225,
+          "mae": 0.963,
+          "bias": 0.688
+        },
+        "icon": {
+          "rmse": 0.888,
+          "mae": 0.703,
+          "bias": -0.169
+        },
+        "gem": {
+          "rmse": 1.031,
+          "mae": 0.779,
+          "bias": 0.13
+        },
+        "ml_pi80_coverage": 0.786,
+        "skill_vs_ens_mean_pct": 25.51
+      }
+    },
+    "day_3": {
+      "n_samples": 2975,
+      "t2m": {
+        "ml_ensemble": {
+          "rmse": 1.016,
+          "mae": 0.768,
+          "bias": -0.238
+        },
+        "skill_anchor": {
+          "rmse": 1.12,
+          "mae": 0.841,
+          "bias": 0.064
+        },
+        "raw_ens_mean": {
+          "rmse": 1.455,
+          "mae": 1.078,
+          "bias": 0.026
+        },
+        "climatology": {
+          "rmse": 2.821,
+          "mae": 2.27,
+          "bias": -0.414
+        },
+        "ecmwf_ifs": {
+          "rmse": 1.278,
+          "mae": 0.952,
+          "bias": -0.316
+        },
+        "gfs": {
+          "rmse": 2.783,
+          "mae": 2.266,
+          "bias": 1.775
+        },
+        "icon": {
+          "rmse": 2.312,
+          "mae": 1.606,
+          "bias": 0.374
+        },
+        "gem": {
+          "rmse": 3.236,
+          "mae": 2.595,
+          "bias": -1.73
+        },
+        "ml_pi80_coverage": 0.795,
+        "skill_vs_ens_mean_pct": 30.17
+      },
+      "precip_3h": {
+        "ml_ensemble": {
+          "brier": 0.0402,
+          "bss_vs_clim": 0.517,
+          "bss_vs_raw_ens": 0.062,
+          "rmse_mm": 0.819,
+          "mae_mm": 0.16,
+          "csi_0p1": 0.577
+        },
+        "raw_ens_mean": {
+          "brier": 0.0429,
+          "rmse_mm": 0.843,
+          "mae_mm": 0.156,
+          "csi_0p1": 0.544
+        },
+        "climatology": {
+          "brier": 0.0833
+        }
+      },
+      "ws10m": {
+        "ml_ensemble": {
+          "rmse": 0.573,
+          "mae": 0.436,
+          "bias": -0.05
+        },
+        "skill_anchor": {
+          "rmse": 0.638,
+          "mae": 0.496,
+          "bias": -0.023
+        },
+        "raw_ens_mean": {
+          "rmse": 0.713,
+          "mae": 0.558,
+          "bias": 0.139
+        },
+        "climatology": {
+          "rmse": 0.92,
+          "mae": 0.74,
+          "bias": 0.389
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.723,
+          "mae": 0.548,
+          "bias": -0.076
+        },
+        "gfs": {
+          "rmse": 1.262,
+          "mae": 0.996,
+          "bias": 0.687
+        },
+        "icon": {
+          "rmse": 0.91,
+          "mae": 0.716,
+          "bias": -0.171
+        },
+        "gem": {
+          "rmse": 1.043,
+          "mae": 0.799,
+          "bias": 0.116
+        },
+        "ml_pi80_coverage": 0.796,
+        "skill_vs_ens_mean_pct": 19.64
+      }
+    },
+    "day_4": {
+      "n_samples": 2775,
+      "t2m": {
+        "ml_ensemble": {
+          "rmse": 1.11,
+          "mae": 0.842,
+          "bias": -0.314
+        },
+        "skill_anchor": {
+          "rmse": 1.197,
+          "mae": 0.895,
+          "bias": 0.09
+        },
+        "raw_ens_mean": {
+          "rmse": 1.511,
+          "mae": 1.128,
+          "bias": 0.008
+        },
+        "climatology": {
+          "rmse": 2.817,
+          "mae": 2.261,
+          "bias": -0.31
+        },
+        "ecmwf_ifs": {
+          "rmse": 1.373,
+          "mae": 1.009,
+          "bias": -0.305
+        },
+        "gfs": {
+          "rmse": 2.862,
+          "mae": 2.343,
+          "bias": 1.89
+        },
+        "icon": {
+          "rmse": 2.358,
+          "mae": 1.636,
+          "bias": 0.392
+        },
+        "gem": {
+          "rmse": 3.464,
+          "mae": 2.776,
+          "bias": -1.945
+        },
+        "ml_pi80_coverage": 0.784,
+        "skill_vs_ens_mean_pct": 26.54
+      },
+      "precip_3h": {
+        "ml_ensemble": {
+          "brier": 0.0399,
+          "bss_vs_clim": 0.521,
+          "bss_vs_raw_ens": 0.079,
+          "rmse_mm": 0.833,
+          "mae_mm": 0.164,
+          "csi_0p1": 0.566
+        },
+        "raw_ens_mean": {
+          "brier": 0.0434,
+          "rmse_mm": 0.877,
+          "mae_mm": 0.166,
+          "csi_0p1": 0.579
+        },
+        "climatology": {
+          "brier": 0.0834
+        }
+      },
+      "ws10m": {
+        "ml_ensemble": {
+          "rmse": 0.59,
+          "mae": 0.455,
+          "bias": -0.05
+        },
+        "skill_anchor": {
+          "rmse": 0.654,
+          "mae": 0.508,
+          "bias": -0.009
+        },
+        "raw_ens_mean": {
+          "rmse": 0.73,
+          "mae": 0.576,
+          "bias": 0.153
+        },
+        "climatology": {
+          "rmse": 0.92,
+          "mae": 0.743,
+          "bias": 0.396
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.75,
+          "mae": 0.565,
+          "bias": -0.058
+        },
+        "gfs": {
+          "rmse": 1.284,
+          "mae": 1.009,
+          "bias": 0.71
+        },
+        "icon": {
+          "rmse": 0.913,
+          "mae": 0.724,
+          "bias": -0.178
+        },
+        "gem": {
+          "rmse": 1.081,
+          "mae": 0.835,
+          "bias": 0.139
+        },
+        "ml_pi80_coverage": 0.788,
+        "skill_vs_ens_mean_pct": 19.18
+      }
+    },
+    "day_5": {
+      "n_samples": 2575,
+      "t2m": {
+        "ml_ensemble": {
+          "rmse": 1.193,
+          "mae": 0.923,
+          "bias": -0.402
+        },
+        "skill_anchor": {
+          "rmse": 1.249,
+          "mae": 0.948,
+          "bias": 0.042
+        },
+        "raw_ens_mean": {
+          "rmse": 1.602,
+          "mae": 1.206,
+          "bias": -0.053
+        },
+        "climatology": {
+          "rmse": 2.74,
+          "mae": 2.185,
+          "bias": -0.175
+        },
+        "ecmwf_ifs": {
+          "rmse": 1.428,
+          "mae": 1.057,
+          "bias": -0.336
+        },
+        "gfs": {
+          "rmse": 3.005,
+          "mae": 2.472,
+          "bias": 1.977
+        },
+        "icon": {
+          "rmse": 2.417,
+          "mae": 1.691,
+          "bias": 0.346
+        },
+        "gem": {
+          "rmse": 3.738,
+          "mae": 3.007,
+          "bias": -2.199
+        },
+        "ml_pi80_coverage": 0.796,
+        "skill_vs_ens_mean_pct": 25.53
+      },
+      "precip_3h": {
+        "ml_ensemble": {
+          "brier": 0.0368,
+          "bss_vs_clim": 0.426,
+          "bss_vs_raw_ens": 0.03,
+          "rmse_mm": 0.816,
+          "mae_mm": 0.126,
+          "csi_0p1": 0.494
+        },
+        "raw_ens_mean": {
+          "brier": 0.0379,
+          "rmse_mm": 0.833,
+          "mae_mm": 0.124,
+          "csi_0p1": 0.443
+        },
+        "climatology": {
+          "brier": 0.0641
+        }
+      },
+      "ws10m": {
+        "ml_ensemble": {
+          "rmse": 0.612,
+          "mae": 0.469,
+          "bias": -0.078
+        },
+        "skill_anchor": {
+          "rmse": 0.67,
+          "mae": 0.519,
+          "bias": 0.01
+        },
+        "raw_ens_mean": {
+          "rmse": 0.759,
+          "mae": 0.596,
+          "bias": 0.173
+        },
+        "climatology": {
+          "rmse": 0.925,
+          "mae": 0.747,
+          "bias": 0.402
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.758,
+          "mae": 0.57,
+          "bias": -0.054
+        },
+        "gfs": {
+          "rmse": 1.363,
+          "mae": 1.067,
+          "bias": 0.764
+        },
+        "icon": {
+          "rmse": 0.904,
+          "mae": 0.717,
+          "bias": -0.137
+        },
+        "gem": {
+          "rmse": 1.086,
+          "mae": 0.84,
+          "bias": 0.12
+        },
+        "ml_pi80_coverage": 0.769,
+        "skill_vs_ens_mean_pct": 19.37
+      }
+    },
+    "day_6": {
+      "n_samples": 2375,
+      "t2m": {
+        "ml_ensemble": {
+          "rmse": 1.302,
+          "mae": 1.007,
+          "bias": -0.449
+        },
+        "skill_anchor": {
+          "rmse": 1.306,
+          "mae": 0.984,
+          "bias": 0.024
+        },
+        "raw_ens_mean": {
+          "rmse": 1.708,
+          "mae": 1.279,
+          "bias": -0.099
+        },
+        "climatology": {
+          "rmse": 2.698,
+          "mae": 2.14,
+          "bias": -0.067
+        },
+        "ecmwf_ifs": {
+          "rmse": 1.435,
+          "mae": 1.08,
+          "bias": -0.315
+        },
+        "gfs": {
+          "rmse": 3.083,
+          "mae": 2.553,
+          "bias": 1.977
+        },
+        "icon": {
+          "rmse": 2.566,
+          "mae": 1.821,
+          "bias": 0.353
+        },
+        "gem": {
+          "rmse": 3.978,
+          "mae": 3.188,
+          "bias": -2.41
+        },
+        "ml_pi80_coverage": 0.797,
+        "skill_vs_ens_mean_pct": 23.77
+      },
+      "precip_3h": {
+        "ml_ensemble": {
+          "brier": 0.0311,
+          "bss_vs_clim": 0.265,
+          "bss_vs_raw_ens": 0.088,
+          "rmse_mm": 0.666,
+          "mae_mm": 0.084,
+          "csi_0p1": 0.349
+        },
+        "raw_ens_mean": {
+          "brier": 0.0341,
+          "rmse_mm": 0.65,
+          "mae_mm": 0.08,
+          "csi_0p1": 0.362
+        },
+        "climatology": {
+          "brier": 0.0423
+        }
+      },
+      "ws10m": {
+        "ml_ensemble": {
+          "rmse": 0.635,
+          "mae": 0.483,
+          "bias": -0.089
+        },
+        "skill_anchor": {
+          "rmse": 0.697,
+          "mae": 0.541,
+          "bias": 0.007
+        },
+        "raw_ens_mean": {
+          "rmse": 0.794,
+          "mae": 0.623,
+          "bias": 0.182
+        },
+        "climatology": {
+          "rmse": 0.934,
+          "mae": 0.754,
+          "bias": 0.406
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.774,
+          "mae": 0.585,
+          "bias": -0.081
+        },
+        "gfs": {
+          "rmse": 1.441,
+          "mae": 1.141,
+          "bias": 0.812
+        },
+        "icon": {
+          "rmse": 0.948,
+          "mae": 0.749,
+          "bias": -0.133
+        },
+        "gem": {
+          "rmse": 1.101,
+          "mae": 0.847,
+          "bias": 0.129
+        },
+        "ml_pi80_coverage": 0.756,
+        "skill_vs_ens_mean_pct": 20.03
+      }
+    },
+    "day_7": {
+      "n_samples": 1925,
+      "t2m": {
+        "ml_ensemble": {
+          "rmse": 1.474,
+          "mae": 1.17,
+          "bias": -0.736
+        },
+        "skill_anchor": {
+          "rmse": 1.566,
+          "mae": 1.22,
+          "bias": -0.099
+        },
+        "raw_ens_mean": {
+          "rmse": 1.753,
+          "mae": 1.321,
+          "bias": -0.269
+        },
+        "climatology": {
+          "rmse": 2.682,
+          "mae": 2.143,
+          "bias": -0.072
+        },
+        "ecmwf_ifs": {
+          "rmse": 1.971,
+          "mae": 1.553,
+          "bias": -0.393
+        },
+        "gfs": {
+          "rmse": 3.029,
+          "mae": 2.467,
+          "bias": 1.723
+        },
+        "icon": {
+          "rmse": 2.507,
+          "mae": 1.802,
+          "bias": 0.204
+        },
+        "gem": {
+          "rmse": 4.117,
+          "mae": 3.298,
+          "bias": -2.609
+        },
+        "ml_pi80_coverage": 0.757,
+        "skill_vs_ens_mean_pct": 15.92
+      },
+      "precip_3h": {
+        "ml_ensemble": {
+          "brier": 0.027,
+          "bss_vs_clim": 0.211,
+          "bss_vs_raw_ens": 0.166,
+          "rmse_mm": 0.244,
+          "mae_mm": 0.049,
+          "csi_0p1": 0.306
+        },
+        "raw_ens_mean": {
+          "brier": 0.0324,
+          "rmse_mm": 0.27,
+          "mae_mm": 0.043,
+          "csi_0p1": 0.308
+        },
+        "climatology": {
+          "brier": 0.0343
+        }
+      },
+      "ws10m": {
+        "ml_ensemble": {
+          "rmse": 0.687,
+          "mae": 0.519,
+          "bias": -0.095
+        },
+        "skill_anchor": {
+          "rmse": 0.759,
+          "mae": 0.59,
+          "bias": -0.053
+        },
+        "raw_ens_mean": {
+          "rmse": 0.845,
+          "mae": 0.668,
+          "bias": 0.167
+        },
+        "climatology": {
+          "rmse": 0.955,
+          "mae": 0.772,
+          "bias": 0.425
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.845,
+          "mae": 0.649,
+          "bias": -0.219
+        },
+        "gfs": {
+          "rmse": 1.497,
+          "mae": 1.187,
+          "bias": 0.805
+        },
+        "icon": {
+          "rmse": 1.028,
+          "mae": 0.801,
+          "bias": -0.05
+        },
+        "gem": {
+          "rmse": 1.158,
+          "mae": 0.9,
+          "bias": 0.131
+        },
+        "ml_pi80_coverage": 0.735,
+        "skill_vs_ens_mean_pct": 18.7
+      }
+    }
+  },
+  "by_sub_region": {
+    "foothills": {
+      "n_samples": 3835,
+      "t2m": {
+        "ml_ensemble": {
+          "rmse": 1.059,
+          "mae": 0.784,
+          "bias": -0.337
+        },
+        "skill_anchor": {
+          "rmse": 1.211,
+          "mae": 0.904,
+          "bias": -0.002
+        },
+        "raw_ens_mean": {
+          "rmse": 1.226,
+          "mae": 0.959,
+          "bias": 0.169
+        },
+        "climatology": {
+          "rmse": 2.902,
+          "mae": 2.453,
+          "bias": 0.411
+        },
+        "ecmwf_ifs": {
+          "rmse": 1.502,
+          "mae": 1.099,
+          "bias": -0.387
+        },
+        "gfs": {
+          "rmse": 2.708,
+          "mae": 2.193,
+          "bias": 1.476
+        },
+        "icon": {
+          "rmse": 1.752,
+          "mae": 1.414,
+          "bias": 0.548
+        },
+        "gem": {
+          "rmse": 2.409,
+          "mae": 1.893,
+          "bias": -0.963
+        },
+        "ml_pi80_coverage": 0.773,
+        "skill_vs_ens_mean_pct": 13.62
+      },
+      "precip_3h": {
+        "ml_ensemble": {
+          "brier": 0.0436,
+          "bss_vs_clim": 0.596,
+          "bss_vs_raw_ens": 0.097,
+          "rmse_mm": 0.961,
+          "mae_mm": 0.178,
+          "csi_0p1": 0.576
+        },
+        "raw_ens_mean": {
+          "brier": 0.0483,
+          "rmse_mm": 1.017,
+          "mae_mm": 0.194,
+          "csi_0p1": 0.583
+        },
+        "climatology": {
+          "brier": 0.1079
+        }
+      },
+      "ws10m": {
+        "ml_ensemble": {
+          "rmse": 0.471,
+          "mae": 0.357,
+          "bias": -0.032
+        },
+        "skill_anchor": {
+          "rmse": 0.584,
+          "mae": 0.454,
+          "bias": 0.079
+        },
+        "raw_ens_mean": {
+          "rmse": 0.802,
+          "mae": 0.633,
+          "bias": 0.311
+        },
+        "climatology": {
+          "rmse": 0.683,
+          "mae": 0.556,
+          "bias": 0.192
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.596,
+          "mae": 0.438,
+          "bias": -0.093
+        },
+        "gfs": {
+          "rmse": 1.248,
+          "mae": 0.999,
+          "bias": 0.701
+        },
+        "icon": {
+          "rmse": 0.835,
+          "mae": 0.661,
+          "bias": 0.22
+        },
+        "gem": {
+          "rmse": 1.254,
+          "mae": 0.934,
+          "bias": 0.413
+        },
+        "ml_pi80_coverage": 0.787,
+        "skill_vs_ens_mean_pct": 41.27
+      }
+    },
+    "high_himalaya": {
+      "n_samples": 3068,
+      "t2m": {
+        "ml_ensemble": {
+          "rmse": 1.505,
+          "mae": 1.136,
+          "bias": 0.1
+        },
+        "skill_anchor": {
+          "rmse": 1.775,
+          "mae": 1.384,
+          "bias": 0.517
+        },
+        "raw_ens_mean": {
+          "rmse": 2.532,
+          "mae": 1.999,
+          "bias": 1.152
+        },
+        "climatology": {
+          "rmse": 3.822,
+          "mae": 3.083,
+          "bias": 0.977
+        },
+        "ecmwf_ifs": {
+          "rmse": 1.91,
+          "mae": 1.471,
+          "bias": -0.201
+        },
+        "gfs": {
+          "rmse": 3.465,
+          "mae": 2.753,
+          "bias": 1.638
+        },
+        "icon": {
+          "rmse": 4.612,
+          "mae": 3.714,
+          "bias": 3.481
+        },
+        "gem": {
+          "rmse": 3.755,
+          "mae": 2.959,
+          "bias": -0.308
+        },
+        "ml_pi80_coverage": 0.647,
+        "skill_vs_ens_mean_pct": 40.56
+      },
+      "precip_3h": {
+        "ml_ensemble": {
+          "brier": 0.0871,
+          "bss_vs_clim": 0.526,
+          "bss_vs_raw_ens": 0.104,
+          "rmse_mm": 1.263,
+          "mae_mm": 0.378,
+          "csi_0p1": 0.625
+        },
+        "raw_ens_mean": {
+          "brier": 0.0973,
+          "rmse_mm": 1.329,
+          "mae_mm": 0.37,
+          "csi_0p1": 0.592
+        },
+        "climatology": {
+          "brier": 0.1836
+        }
+      },
+      "ws10m": {
+        "ml_ensemble": {
+          "rmse": 0.61,
+          "mae": 0.438,
+          "bias": -0.102
+        },
+        "skill_anchor": {
+          "rmse": 0.706,
+          "mae": 0.543,
+          "bias": 0.118
+        },
+        "raw_ens_mean": {
+          "rmse": 0.81,
+          "mae": 0.652,
+          "bias": 0.248
+        },
+        "climatology": {
+          "rmse": 0.802,
+          "mae": 0.656,
+          "bias": 0.082
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.799,
+          "mae": 0.583,
+          "bias": 0.097
+        },
+        "gfs": {
+          "rmse": 1.706,
+          "mae": 1.368,
+          "bias": 1.038
+        },
+        "icon": {
+          "rmse": 1.059,
+          "mae": 0.809,
+          "bias": 0.427
+        },
+        "gem": {
+          "rmse": 1.075,
+          "mae": 0.806,
+          "bias": -0.568
+        },
+        "ml_pi80_coverage": 0.742,
+        "skill_vs_ens_mean_pct": 24.69
+      }
+    },
+    "igp": {
+      "n_samples": 6903,
+      "t2m": {
+        "ml_ensemble": {
+          "rmse": 0.961,
+          "mae": 0.722,
+          "bias": -0.396
+        },
+        "skill_anchor": {
+          "rmse": 0.947,
+          "mae": 0.734,
+          "bias": 0.075
+        },
+        "raw_ens_mean": {
+          "rmse": 1.154,
+          "mae": 0.909,
+          "bias": -0.052
+        },
+        "climatology": {
+          "rmse": 2.191,
+          "mae": 1.783,
+          "bias": -0.123
+        },
+        "ecmwf_ifs": {
+          "rmse": 1.114,
+          "mae": 0.834,
+          "bias": -0.328
+        },
+        "gfs": {
+          "rmse": 3.109,
+          "mae": 2.655,
+          "bias": 2.612
+        },
+        "icon": {
+          "rmse": 1.274,
+          "mae": 0.999,
+          "bias": -0.247
+        },
+        "gem": {
+          "rmse": 3.439,
+          "mae": 2.759,
+          "bias": -2.246
+        },
+        "ml_pi80_coverage": 0.856,
+        "skill_vs_ens_mean_pct": 16.72
+      },
+      "precip_3h": {
+        "ml_ensemble": {
+          "brier": 0.0263,
+          "bss_vs_clim": 0.436,
+          "bss_vs_raw_ens": 0.118,
+          "rmse_mm": 0.393,
+          "mae_mm": 0.064,
+          "csi_0p1": 0.438
+        },
+        "raw_ens_mean": {
+          "brier": 0.0299,
+          "rmse_mm": 0.416,
+          "mae_mm": 0.065,
+          "csi_0p1": 0.422
+        },
+        "climatology": {
+          "brier": 0.0467
+        }
+      },
+      "ws10m": {
+        "ml_ensemble": {
+          "rmse": 0.595,
+          "mae": 0.45,
+          "bias": -0.1
+        },
+        "skill_anchor": {
+          "rmse": 0.646,
+          "mae": 0.492,
+          "bias": -0.086
+        },
+        "raw_ens_mean": {
+          "rmse": 0.689,
+          "mae": 0.539,
+          "bias": 0.018
+        },
+        "climatology": {
+          "rmse": 0.977,
+          "mae": 0.805,
+          "bias": 0.391
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.738,
+          "mae": 0.552,
+          "bias": -0.092
+        },
+        "gfs": {
+          "rmse": 1.17,
+          "mae": 0.906,
+          "bias": 0.522
+        },
+        "icon": {
+          "rmse": 0.908,
+          "mae": 0.721,
+          "bias": -0.451
+        },
+        "gem": {
+          "rmse": 0.967,
+          "mae": 0.765,
+          "bias": 0.093
+        },
+        "ml_pi80_coverage": 0.775,
+        "skill_vs_ens_mean_pct": 13.64
+      }
+    },
+    "thar": {
+      "n_samples": 5369,
+      "t2m": {
+        "ml_ensemble": {
+          "rmse": 0.849,
+          "mae": 0.614,
+          "bias": -0.296
+        },
+        "skill_anchor": {
+          "rmse": 0.949,
+          "mae": 0.707,
+          "bias": -0.331
+        },
+        "raw_ens_mean": {
+          "rmse": 1.375,
+          "mae": 1.024,
+          "bias": -0.791
+        },
+        "climatology": {
+          "rmse": 2.65,
+          "mae": 2.14,
+          "bias": -1.679
+        },
+        "ecmwf_ifs": {
+          "rmse": 1.111,
+          "mae": 0.836,
+          "bias": -0.425
+        },
+        "gfs": {
+          "rmse": 1.899,
+          "mae": 1.543,
+          "bias": 0.831
+        },
+        "icon": {
+          "rmse": 1.943,
+          "mae": 1.465,
+          "bias": -0.63
+        },
+        "gem": {
+          "rmse": 3.801,
+          "mae": 3.141,
+          "bias": -2.939
+        },
+        "ml_pi80_coverage": 0.789,
+        "skill_vs_ens_mean_pct": 38.25
+      },
+      "precip_3h": {
+        "ml_ensemble": {
+          "brier": 0.0023,
+          "bss_vs_clim": -0.159,
+          "bss_vs_raw_ens": -0.136,
+          "rmse_mm": 0.017,
+          "mae_mm": 0.002,
+          "csi_0p1": 0.0
+        },
+        "raw_ens_mean": {
+          "brier": 0.002,
+          "rmse_mm": 0.013,
+          "mae_mm": 0.001,
+          "csi_0p1": 0.0
+        },
+        "climatology": {
+          "brier": 0.002
+        }
+      },
+      "ws10m": {
+        "ml_ensemble": {
+          "rmse": 0.544,
+          "mae": 0.404,
+          "bias": 0.016
+        },
+        "skill_anchor": {
+          "rmse": 0.588,
+          "mae": 0.443,
+          "bias": -0.057
+        },
+        "raw_ens_mean": {
+          "rmse": 0.669,
+          "mae": 0.514,
+          "bias": 0.159
+        },
+        "climatology": {
+          "rmse": 1.066,
+          "mae": 0.86,
+          "bias": 0.703
+        },
+        "ecmwf_ifs": {
+          "rmse": 0.659,
+          "mae": 0.492,
+          "bias": -0.152
+        },
+        "gfs": {
+          "rmse": 1.267,
+          "mae": 1.021,
+          "bias": 0.837
+        },
+        "icon": {
+          "rmse": 0.912,
+          "mae": 0.734,
+          "bias": -0.377
+        },
+        "gem": {
+          "rmse": 1.029,
+          "mae": 0.795,
+          "bias": 0.328
+        },
+        "ml_pi80_coverage": 0.803,
+        "skill_vs_ens_mean_pct": 18.68
+      }
+    }
+  },
+  "top_t2m_features": {
+    "mslp_ens_diff_prev24h": 990,
+    "t2m_ens_diff_prev3h": 615,
+    "doy_cos": 586,
+    "doy_sin": 541,
+    "ecmwf_ifs_diurnal_t2m_bias": 486,
+    "ifs_minus_icon_t2m": 467,
+    "lead_hours": 466,
+    "ifs_minus_gem_t2m": 463,
+    "ifs_minus_gfs_t2m": 453,
+    "gfs_diurnal_t2m_bias": 442,
+    "recent_24h_rh_mean": 434,
+    "nbr_t2m_diff": 417,
+    "nw_mslp_west_minus_east": 401,
+    "precip_ens_sum_24h": 358,
+    "t2m_ens_diff_next3h": 348
+  }
+}

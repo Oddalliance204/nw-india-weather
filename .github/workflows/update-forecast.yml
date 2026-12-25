@@ -1,0 +1,58 @@
+name: Autonomous 24/7 Cloud Forecast, Verification & Deploy
+
+on:
+  schedule:
+    # 4x daily automatically (06:00, 12:00, 18:00, 00:00 IST) — runs even while laptop is off!
+    - cron: "30 0,6,12,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  forecast-verify-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: "pip"
+
+      - name: Install project dependencies
+        run: pip install -e .
+
+      - name: Run 24/7 cloud forecast, overnight METAR catch-up & verification ledger
+        env:
+          SITE_URL: "https://forecast.nw-mausam.workers.dev"
+          SITE_BRAND: "NW India Weather"
+        run: python -m nw_weather.run_cloud_cycle
+
+      - name: Persist 30-day verification ledger & station observations back to repo
+        run: |
+          git config user.name "nw-weather-bot"
+          git config user.email "nw-weather-bot@users.noreply.github.com"
+          git add data/predictions/ledger/ data/verification/live_ledger_report.json data/imd/imd_history.parquet data/imd/imd_live_latest.parquet data/observations/station_truth_3h.parquet data/observations/obs_3h.parquet
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(ledger): autonomous 6h forecast & verification update [skip ci]"
+            git pull --rebase origin main || true
+            git push origin main
+          fi
+
+      - name: Setup Node.js 22 for Cloudflare CLI
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Deploy Worker + Static Assets to Cloudflare
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm install --global cf
+          cf deploy

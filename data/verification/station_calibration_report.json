@@ -1,0 +1,946 @@
+{
+  "version": "Phase 2A \u2014 Real Station-Truth Microclimate Calibrator (24 IMD/WMO Stations)",
+  "test_window": [
+    "2026-12-07 03:00:00+00:00",
+    "2026-12-23 21:00:00+00:00"
+  ],
+  "n_train_obs_pairs": 54750,
+  "n_test_station_matches": 14267,
+  "n_stations_calibrated": 24,
+  "station_cqr_add_t2m_c": 0.952,
+  "station_cqr_add_ws10m_ms": 0.275,
+  "overall": {
+    "n_samples": 14267,
+    "phase2a_station_cal": {
+      "rmse": 2.069,
+      "mae": 1.474,
+      "bias": -0.32
+    },
+    "phase1c_grid_ml": {
+      "rmse": 2.835,
+      "mae": 2.045,
+      "bias": -0.434
+    },
+    "ecmwf_ifs": {
+      "rmse": 3.05,
+      "mae": 2.175,
+      "bias": -0.419
+    },
+    "raw_ens_mean": {
+      "rmse": 2.677,
+      "mae": 1.88,
+      "bias": -0.295
+    },
+    "icon": {
+      "rmse": 2.41,
+      "mae": 1.754,
+      "bias": -0.078
+    },
+    "gfs": {
+      "rmse": 3.733,
+      "mae": 2.893,
+      "bias": 1.609
+    },
+    "gem": {
+      "rmse": 4.222,
+      "mae": 3.178,
+      "bias": -2.291
+    },
+    "climatology": {
+      "rmse": 3.207,
+      "mae": 2.473,
+      "bias": -0.491
+    },
+    "pi80_coverage_cal": 0.764,
+    "ws_phase2a_cal": {
+      "rmse": 0.826,
+      "bias": -0.097
+    },
+    "ws_phase1c_grid": {
+      "rmse": 1.136,
+      "bias": 0.288
+    },
+    "ws_ecmwf_ifs": {
+      "rmse": 1.222,
+      "bias": 0.281
+    },
+    "skill_vs_phase1c_pct": 27.02,
+    "skill_vs_ecmwf_ifs_pct": 32.16,
+    "skill_vs_raw_ens_pct": 22.71
+  },
+  "by_lead_day": {
+    "day_1": {
+      "n_samples": 2549,
+      "phase2a_station_cal": {
+        "rmse": 1.828,
+        "mae": 1.238,
+        "bias": -0.17
+      },
+      "phase1c_grid_ml": {
+        "rmse": 2.703,
+        "mae": 1.875,
+        "bias": -0.227
+      },
+      "ecmwf_ifs": {
+        "rmse": 2.842,
+        "mae": 1.97,
+        "bias": -0.54
+      },
+      "raw_ens_mean": {
+        "rmse": 2.347,
+        "mae": 1.604,
+        "bias": -0.206
+      },
+      "icon": {
+        "rmse": 2.116,
+        "mae": 1.476,
+        "bias": 0.126
+      },
+      "gfs": {
+        "rmse": 3.227,
+        "mae": 2.444,
+        "bias": 1.111
+      },
+      "gem": {
+        "rmse": 3.262,
+        "mae": 2.421,
+        "bias": -1.52
+      },
+      "climatology": {
+        "rmse": 3.145,
+        "mae": 2.435,
+        "bias": -0.657
+      },
+      "pi80_coverage_cal": 0.707,
+      "ws_phase2a_cal": {
+        "rmse": 0.775,
+        "bias": -0.061
+      },
+      "ws_phase1c_grid": {
+        "rmse": 1.136,
+        "bias": 0.352
+      },
+      "ws_ecmwf_ifs": {
+        "rmse": 1.183,
+        "bias": 0.354
+      }
+    },
+    "day_2": {
+      "n_samples": 2385,
+      "phase2a_station_cal": {
+        "rmse": 1.918,
+        "mae": 1.336,
+        "bias": -0.172
+      },
+      "phase1c_grid_ml": {
+        "rmse": 2.752,
+        "mae": 1.946,
+        "bias": -0.233
+      },
+      "ecmwf_ifs": {
+        "rmse": 2.913,
+        "mae": 2.053,
+        "bias": -0.535
+      },
+      "raw_ens_mean": {
+        "rmse": 2.512,
+        "mae": 1.74,
+        "bias": -0.245
+      },
+      "icon": {
+        "rmse": 2.242,
+        "mae": 1.615,
+        "bias": -0.025
+      },
+      "gfs": {
+        "rmse": 3.527,
+        "mae": 2.719,
+        "bias": 1.49
+      },
+      "gem": {
+        "rmse": 3.785,
+        "mae": 2.824,
+        "bias": -1.912
+      },
+      "climatology": {
+        "rmse": 3.209,
+        "mae": 2.495,
+        "bias": -0.671
+      },
+      "pi80_coverage_cal": 0.76,
+      "ws_phase2a_cal": {
+        "rmse": 0.804,
+        "bias": -0.082
+      },
+      "ws_phase1c_grid": {
+        "rmse": 1.112,
+        "bias": 0.299
+      },
+      "ws_ecmwf_ifs": {
+        "rmse": 1.174,
+        "bias": 0.27
+      }
+    },
+    "day_3": {
+      "n_samples": 2223,
+      "phase2a_station_cal": {
+        "rmse": 2.023,
+        "mae": 1.445,
+        "bias": -0.282
+      },
+      "phase1c_grid_ml": {
+        "rmse": 2.746,
+        "mae": 1.987,
+        "bias": -0.37
+      },
+      "ecmwf_ifs": {
+        "rmse": 2.922,
+        "mae": 2.078,
+        "bias": -0.375
+      },
+      "raw_ens_mean": {
+        "rmse": 2.607,
+        "mae": 1.822,
+        "bias": -0.229
+      },
+      "icon": {
+        "rmse": 2.327,
+        "mae": 1.703,
+        "bias": -0.089
+      },
+      "gfs": {
+        "rmse": 3.706,
+        "mae": 2.884,
+        "bias": 1.662
+      },
+      "gem": {
+        "rmse": 4.049,
+        "mae": 3.044,
+        "bias": -2.111
+      },
+      "climatology": {
+        "rmse": 3.263,
+        "mae": 2.541,
+        "bias": -0.649
+      },
+      "pi80_coverage_cal": 0.771,
+      "ws_phase2a_cal": {
+        "rmse": 0.837,
+        "bias": -0.092
+      },
+      "ws_phase1c_grid": {
+        "rmse": 1.135,
+        "bias": 0.288
+      },
+      "ws_ecmwf_ifs": {
+        "rmse": 1.232,
+        "bias": 0.285
+      }
+    },
+    "day_4": {
+      "n_samples": 2063,
+      "phase2a_station_cal": {
+        "rmse": 2.117,
+        "mae": 1.542,
+        "bias": -0.325
+      },
+      "phase1c_grid_ml": {
+        "rmse": 2.819,
+        "mae": 2.047,
+        "bias": -0.435
+      },
+      "ecmwf_ifs": {
+        "rmse": 3.011,
+        "mae": 2.143,
+        "bias": -0.334
+      },
+      "raw_ens_mean": {
+        "rmse": 2.681,
+        "mae": 1.885,
+        "bias": -0.249
+      },
+      "icon": {
+        "rmse": 2.415,
+        "mae": 1.759,
+        "bias": -0.089
+      },
+      "gfs": {
+        "rmse": 3.779,
+        "mae": 2.949,
+        "bias": 1.775
+      },
+      "gem": {
+        "rmse": 4.287,
+        "mae": 3.259,
+        "bias": -2.35
+      },
+      "climatology": {
+        "rmse": 3.272,
+        "mae": 2.54,
+        "bias": -0.527
+      },
+      "pi80_coverage_cal": 0.767,
+      "ws_phase2a_cal": {
+        "rmse": 0.836,
+        "bias": -0.089
+      },
+      "ws_phase1c_grid": {
+        "rmse": 1.136,
+        "bias": 0.295
+      },
+      "ws_ecmwf_ifs": {
+        "rmse": 1.255,
+        "bias": 0.301
+      }
+    },
+    "day_5": {
+      "n_samples": 1902,
+      "phase2a_station_cal": {
+        "rmse": 2.189,
+        "mae": 1.59,
+        "bias": -0.413
+      },
+      "phase1c_grid_ml": {
+        "rmse": 2.909,
+        "mae": 2.121,
+        "bias": -0.558
+      },
+      "ecmwf_ifs": {
+        "rmse": 3.128,
+        "mae": 2.213,
+        "bias": -0.371
+      },
+      "raw_ens_mean": {
+        "rmse": 2.822,
+        "mae": 2.006,
+        "bias": -0.342
+      },
+      "icon": {
+        "rmse": 2.521,
+        "mae": 1.861,
+        "bias": -0.17
+      },
+      "gfs": {
+        "rmse": 3.936,
+        "mae": 3.092,
+        "bias": 1.864
+      },
+      "gem": {
+        "rmse": 4.644,
+        "mae": 3.572,
+        "bias": -2.692
+      },
+      "climatology": {
+        "rmse": 3.204,
+        "mae": 2.466,
+        "bias": -0.368
+      },
+      "pi80_coverage_cal": 0.778,
+      "ws_phase2a_cal": {
+        "rmse": 0.839,
+        "bias": -0.119
+      },
+      "ws_phase1c_grid": {
+        "rmse": 1.136,
+        "bias": 0.265
+      },
+      "ws_ecmwf_ifs": {
+        "rmse": 1.264,
+        "bias": 0.31
+      }
+    },
+    "day_6": {
+      "n_samples": 1738,
+      "phase2a_station_cal": {
+        "rmse": 2.239,
+        "mae": 1.634,
+        "bias": -0.434
+      },
+      "phase1c_grid_ml": {
+        "rmse": 2.961,
+        "mae": 2.177,
+        "bias": -0.602
+      },
+      "ecmwf_ifs": {
+        "rmse": 3.158,
+        "mae": 2.263,
+        "bias": -0.338
+      },
+      "raw_ens_mean": {
+        "rmse": 2.921,
+        "mae": 2.103,
+        "bias": -0.404
+      },
+      "icon": {
+        "rmse": 2.669,
+        "mae": 2.007,
+        "bias": -0.198
+      },
+      "gfs": {
+        "rmse": 4.081,
+        "mae": 3.238,
+        "bias": 1.896
+      },
+      "gem": {
+        "rmse": 4.896,
+        "mae": 3.781,
+        "bias": -2.976
+      },
+      "climatology": {
+        "rmse": 3.145,
+        "mae": 2.386,
+        "bias": -0.195
+      },
+      "pi80_coverage_cal": 0.799,
+      "ws_phase2a_cal": {
+        "rmse": 0.837,
+        "bias": -0.136
+      },
+      "ws_phase1c_grid": {
+        "rmse": 1.138,
+        "bias": 0.259
+      },
+      "ws_ecmwf_ifs": {
+        "rmse": 1.243,
+        "bias": 0.282
+      }
+    },
+    "day_7": {
+      "n_samples": 1407,
+      "phase2a_station_cal": {
+        "rmse": 2.322,
+        "mae": 1.726,
+        "bias": -0.633
+      },
+      "phase1c_grid_ml": {
+        "rmse": 3.1,
+        "mae": 2.35,
+        "bias": -0.877
+      },
+      "ecmwf_ifs": {
+        "rmse": 3.6,
+        "mae": 2.794,
+        "bias": -0.36
+      },
+      "raw_ens_mean": {
+        "rmse": 3.07,
+        "mae": 2.256,
+        "bias": -0.511
+      },
+      "icon": {
+        "rmse": 2.787,
+        "mae": 2.112,
+        "bias": -0.233
+      },
+      "gfs": {
+        "rmse": 4.15,
+        "mae": 3.237,
+        "bias": 1.683
+      },
+      "gem": {
+        "rmse": 5.062,
+        "mae": 3.961,
+        "bias": -3.135
+      },
+      "climatology": {
+        "rmse": 3.213,
+        "mae": 2.42,
+        "bias": -0.118
+      },
+      "pi80_coverage_cal": 0.798,
+      "ws_phase2a_cal": {
+        "rmse": 0.881,
+        "bias": -0.128
+      },
+      "ws_phase1c_grid": {
+        "rmse": 1.167,
+        "bias": 0.218
+      },
+      "ws_ecmwf_ifs": {
+        "rmse": 1.216,
+        "bias": 0.093
+      }
+    }
+  },
+  "by_sub_region": {
+    "foothills": {
+      "n_samples": 2243,
+      "phase2a_station_cal": {
+        "rmse": 1.745,
+        "mae": 1.331,
+        "bias": -0.255
+      },
+      "phase1c_grid_ml": {
+        "rmse": 2.819,
+        "mae": 2.266,
+        "bias": -1.842
+      },
+      "ecmwf_ifs": {
+        "rmse": 2.959,
+        "mae": 2.383,
+        "bias": -1.826
+      },
+      "raw_ens_mean": {
+        "rmse": 2.559,
+        "mae": 1.969,
+        "bias": -1.232
+      },
+      "icon": {
+        "rmse": 2.619,
+        "mae": 2.095,
+        "bias": -1.352
+      },
+      "gfs": {
+        "rmse": 3.404,
+        "mae": 2.813,
+        "bias": 0.573
+      },
+      "gem": {
+        "rmse": 3.639,
+        "mae": 2.926,
+        "bias": -2.323
+      },
+      "climatology": {
+        "rmse": 3.192,
+        "mae": 2.439,
+        "bias": -0.941
+      },
+      "pi80_coverage_cal": 0.799,
+      "ws_phase2a_cal": {
+        "rmse": 0.629,
+        "bias": 0.151
+      },
+      "ws_phase1c_grid": {
+        "rmse": 0.796,
+        "bias": 0.337
+      },
+      "ws_ecmwf_ifs": {
+        "rmse": 0.856,
+        "bias": 0.18
+      }
+    },
+    "high_himalaya": {
+      "n_samples": 1836,
+      "phase2a_station_cal": {
+        "rmse": 2.657,
+        "mae": 2.055,
+        "bias": -1.102
+      },
+      "phase1c_grid_ml": {
+        "rmse": 4.816,
+        "mae": 3.922,
+        "bias": -3.025
+      },
+      "ecmwf_ifs": {
+        "rmse": 5.33,
+        "mae": 4.201,
+        "bias": -2.961
+      },
+      "raw_ens_mean": {
+        "rmse": 4.624,
+        "mae": 3.615,
+        "bias": -2.279
+      },
+      "icon": {
+        "rmse": 3.12,
+        "mae": 2.316,
+        "bias": 0.01
+      },
+      "gfs": {
+        "rmse": 4.649,
+        "mae": 3.483,
+        "bias": -1.685
+      },
+      "gem": {
+        "rmse": 7.293,
+        "mae": 5.67,
+        "bias": -4.48
+      },
+      "climatology": {
+        "rmse": 4.222,
+        "mae": 3.338,
+        "bias": -2.176
+      },
+      "pi80_coverage_cal": 0.842,
+      "ws_phase2a_cal": {
+        "rmse": 0.783,
+        "bias": 0.035
+      },
+      "ws_phase1c_grid": {
+        "rmse": 1.148,
+        "bias": -0.007
+      },
+      "ws_ecmwf_ifs": {
+        "rmse": 1.361,
+        "bias": 0.032
+      }
+    },
+    "igp": {
+      "n_samples": 5414,
+      "phase2a_station_cal": {
+        "rmse": 1.787,
+        "mae": 1.378,
+        "bias": -0.366
+      },
+      "phase1c_grid_ml": {
+        "rmse": 1.952,
+        "mae": 1.541,
+        "bias": 0.243
+      },
+      "ecmwf_ifs": {
+        "rmse": 2.097,
+        "mae": 1.614,
+        "bias": 0.342
+      },
+      "raw_ens_mean": {
+        "rmse": 1.949,
+        "mae": 1.476,
+        "bias": 0.562
+      },
+      "icon": {
+        "rmse": 1.884,
+        "mae": 1.461,
+        "bias": 0.308
+      },
+      "gfs": {
+        "rmse": 4.074,
+        "mae": 3.352,
+        "bias": 3.194
+      },
+      "gem": {
+        "rmse": 3.078,
+        "mae": 2.465,
+        "bias": -1.596
+      },
+      "climatology": {
+        "rmse": 2.826,
+        "mae": 2.193,
+        "bias": 0.697
+      },
+      "pi80_coverage_cal": 0.712,
+      "ws_phase2a_cal": {
+        "rmse": 0.873,
+        "bias": -0.191
+      },
+      "ws_phase1c_grid": {
+        "rmse": 1.182,
+        "bias": 0.327
+      },
+      "ws_ecmwf_ifs": {
+        "rmse": 1.288,
+        "bias": 0.396
+      }
+    },
+    "thar": {
+      "n_samples": 4774,
+      "phase2a_station_cal": {
+        "rmse": 2.24,
+        "mae": 1.427,
+        "bias": 0.001
+      },
+      "phase1c_grid_ml": {
+        "rmse": 2.655,
+        "mae": 1.791,
+        "bias": 0.454
+      },
+      "ecmwf_ifs": {
+        "rmse": 2.787,
+        "mae": 1.934,
+        "bias": 0.357
+      },
+      "raw_ens_mean": {
+        "rmse": 2.411,
+        "mae": 1.629,
+        "bias": -0.063
+      },
+      "icon": {
+        "rmse": 2.523,
+        "mae": 1.711,
+        "bias": 0.048
+      },
+      "gfs": {
+        "rmse": 3.011,
+        "mae": 2.183,
+        "bias": 1.564
+      },
+      "gem": {
+        "rmse": 3.982,
+        "mae": 3.144,
+        "bias": -2.221
+      },
+      "climatology": {
+        "rmse": 3.169,
+        "mae": 2.475,
+        "bias": -0.979
+      },
+      "pi80_coverage_cal": 0.776,
+      "ws_phase2a_cal": {
+        "rmse": 0.863,
+        "bias": -0.163
+      },
+      "ws_phase1c_grid": {
+        "rmse": 1.193,
+        "bias": 0.413
+      },
+      "ws_ecmwf_ifs": {
+        "rmse": 1.156,
+        "bias": 0.318
+      }
+    }
+  },
+  "by_station": [
+    {
+      "station_id": "IN_SLV",
+      "name": "Shimla",
+      "n": 336,
+      "rmse_ifs": 4.3,
+      "rmse_before": 4.12,
+      "rmse_after": 1.71,
+      "bias_before": -3.46,
+      "bias_after": -0.3,
+      "gain_pct": 58.6
+    },
+    {
+      "station_id": "IN_KUU",
+      "name": "Bhuntar (Kullu)",
+      "n": 302,
+      "rmse_ifs": 3.22,
+      "rmse_before": 3.11,
+      "rmse_after": 1.44,
+      "bias_before": 1.57,
+      "bias_after": -0.25,
+      "gain_pct": 53.8
+    },
+    {
+      "station_id": "IN_IXL",
+      "name": "Leh",
+      "n": 767,
+      "rmse_ifs": 7.18,
+      "rmse_before": 6.13,
+      "rmse_after": 3.1,
+      "bias_before": -4.94,
+      "bias_after": -1.41,
+      "gain_pct": 49.5
+    },
+    {
+      "station_id": "IN_UDR",
+      "name": "Udaipur",
+      "n": 729,
+      "rmse_ifs": 3.37,
+      "rmse_before": 3.2,
+      "rmse_after": 1.69,
+      "bias_before": 2.27,
+      "bias_after": 0.05,
+      "gain_pct": 47.3
+    },
+    {
+      "station_id": "IN_DDN",
+      "name": "Dehradun",
+      "n": 643,
+      "rmse_ifs": 2.63,
+      "rmse_before": 2.41,
+      "rmse_after": 1.44,
+      "bias_before": -1.69,
+      "bias_after": -0.37,
+      "gain_pct": 40.3
+    },
+    {
+      "station_id": "IN_MKT",
+      "name": "Mukteshwar",
+      "n": 332,
+      "rmse_ifs": 2.89,
+      "rmse_before": 3.18,
+      "rmse_after": 1.99,
+      "bias_before": -2.3,
+      "bias_after": -0.41,
+      "gain_pct": 37.3
+    },
+    {
+      "station_id": "IN_SXR",
+      "name": "Srinagar",
+      "n": 767,
+      "rmse_ifs": 3.51,
+      "rmse_before": 3.76,
+      "rmse_after": 2.55,
+      "bias_before": -2.91,
+      "bias_after": -1.13,
+      "gain_pct": 32.2
+    },
+    {
+      "station_id": "IN_DHM",
+      "name": "Dharamshala",
+      "n": 165,
+      "rmse_ifs": 3.22,
+      "rmse_before": 3.1,
+      "rmse_after": 2.21,
+      "bias_before": -1.31,
+      "bias_after": 0.41,
+      "gain_pct": 28.8
+    },
+    {
+      "station_id": "IN_DEL_SAF",
+      "name": "New Delhi (Safdarjung)",
+      "n": 650,
+      "rmse_ifs": 2.07,
+      "rmse_before": 2.04,
+      "rmse_after": 1.57,
+      "bias_before": 0.13,
+      "bias_after": -0.84,
+      "gain_pct": 23.2
+    },
+    {
+      "station_id": "IN_JDH",
+      "name": "Jodhpur",
+      "n": 650,
+      "rmse_ifs": 3.46,
+      "rmse_before": 3.27,
+      "rmse_after": 2.57,
+      "bias_before": 1.7,
+      "bias_after": 0.31,
+      "gain_pct": 21.6
+    },
+    {
+      "station_id": "IN_BMR",
+      "name": "Barmer",
+      "n": 647,
+      "rmse_ifs": 2.0,
+      "rmse_before": 1.68,
+      "rmse_after": 1.36,
+      "bias_before": -0.79,
+      "bias_after": -0.02,
+      "gain_pct": 19.2
+    },
+    {
+      "station_id": "IN_BEK",
+      "name": "Bareilly",
+      "n": 650,
+      "rmse_ifs": 2.76,
+      "rmse_before": 2.34,
+      "rmse_after": 1.95,
+      "bias_before": 1.4,
+      "bias_after": 0.75,
+      "gain_pct": 16.5
+    },
+    {
+      "station_id": "IN_IXJ",
+      "name": "Jammu",
+      "n": 767,
+      "rmse_ifs": 2.43,
+      "rmse_before": 2.12,
+      "rmse_after": 1.77,
+      "bias_before": -1.17,
+      "bias_after": -0.21,
+      "gain_pct": 16.4
+    },
+    {
+      "station_id": "IN_JAI",
+      "name": "Jaipur",
+      "n": 767,
+      "rmse_ifs": 1.45,
+      "rmse_before": 1.25,
+      "rmse_after": 1.07,
+      "bias_before": -0.7,
+      "bias_after": -0.49,
+      "gain_pct": 14.2
+    },
+    {
+      "station_id": "IN_CHD",
+      "name": "Chandigarh",
+      "n": 760,
+      "rmse_ifs": 1.88,
+      "rmse_before": 1.85,
+      "rmse_after": 1.62,
+      "bias_before": -0.24,
+      "bias_after": -0.08,
+      "gain_pct": 12.6
+    },
+    {
+      "station_id": "IN_AMB",
+      "name": "Ambala",
+      "n": 650,
+      "rmse_ifs": 2.02,
+      "rmse_before": 1.79,
+      "rmse_after": 1.59,
+      "bias_before": -0.29,
+      "bias_after": 0.14,
+      "gain_pct": 10.8
+    },
+    {
+      "station_id": "IN_HSR",
+      "name": "Hisar",
+      "n": 550,
+      "rmse_ifs": 2.09,
+      "rmse_before": 1.96,
+      "rmse_after": 1.79,
+      "bias_before": 0.94,
+      "bias_after": -0.64,
+      "gain_pct": 8.7
+    },
+    {
+      "station_id": "IN_AGR",
+      "name": "Agra",
+      "n": 767,
+      "rmse_ifs": 1.98,
+      "rmse_before": 1.86,
+      "rmse_after": 1.72,
+      "bias_before": -0.24,
+      "bias_after": -1.0,
+      "gain_pct": 7.5
+    },
+    {
+      "station_id": "IN_BKN",
+      "name": "Bikaner",
+      "n": 650,
+      "rmse_ifs": 3.39,
+      "rmse_before": 3.35,
+      "rmse_after": 3.13,
+      "bias_before": 0.65,
+      "bias_after": 0.36,
+      "gain_pct": 6.6
+    },
+    {
+      "station_id": "IN_JSA",
+      "name": "Jaisalmer",
+      "n": 641,
+      "rmse_ifs": 3.06,
+      "rmse_before": 3.0,
+      "rmse_after": 3.0,
+      "bias_before": 0.24,
+      "bias_after": 0.22,
+      "gain_pct": -0.3
+    },
+    {
+      "station_id": "IN_KOT",
+      "name": "Kota",
+      "n": 690,
+      "rmse_ifs": 2.22,
+      "rmse_before": 2.13,
+      "rmse_after": 2.21,
+      "bias_before": -0.16,
+      "bias_after": -0.31,
+      "gain_pct": -3.6
+    },
+    {
+      "station_id": "IN_PTA",
+      "name": "Patiala",
+      "n": 620,
+      "rmse_ifs": 1.81,
+      "rmse_before": 1.59,
+      "rmse_after": 1.68,
+      "bias_before": 0.2,
+      "bias_after": -0.46,
+      "gain_pct": -5.6
+    },
+    {
+      "station_id": "IN_ASR",
+      "name": "Amritsar",
+      "n": 767,
+      "rmse_ifs": 2.07,
+      "rmse_before": 2.09,
+      "rmse_after": 2.23,
+      "bias_before": 0.32,
+      "bias_after": -0.7,
+      "gain_pct": -6.5
+    }
+  ]
+}
