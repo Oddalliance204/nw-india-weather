@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: cloud-forecast-deploy
+  cancel-in-progress: false
+
 jobs:
   forecast-verify-deploy:
     runs-on: ubuntu-latest
@@ -39,8 +43,8 @@ jobs:
           git add data/predictions/ledger/ data/verification/live_ledger_report.json data/imd/imd_history.parquet data/imd/imd_live_latest.parquet data/observations/station_truth_3h.parquet data/observations/obs_3h.parquet
           if ! git diff --cached --quiet; then
             git commit -m "chore(ledger): autonomous 6h forecast & verification update [skip ci]"
-            git pull --rebase origin main || true
-            git push origin main
+            git pull --rebase -X theirs origin main || (git rebase --abort && exit 0)
+            git push origin main || true
           fi
 
       - name: Setup Node.js 22 for Cloudflare CLI
