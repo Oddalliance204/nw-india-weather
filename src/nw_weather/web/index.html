@@ -38,11 +38,20 @@
     }
 
     * { box-sizing: border-box; }
+    html, body { overflow-x: hidden; max-width: 100%; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--ink);
       -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .map-shell {
+      position: relative;
+      isolation: isolate;
+      z-index: 0;
+      overflow: hidden;
     }
     .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
     .panel {
@@ -110,62 +119,63 @@
   </style>
 </head>
 <body class="min-h-screen">
-  <!-- Masthead -->
-  <header class="sticky top-0 z-30 border-b" style="background: var(--surface); border-color: var(--border);">
-    <div class="max-w-[1520px] mx-auto px-5 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-baseline gap-3">
+  <!-- Masthead (sticky on desktop only so mobile viewport is never covered) -->
+  <header class="md:sticky md:top-0 z-[1100] border-b" style="background: var(--surface); border-color: var(--border);">
+    <div class="max-w-[1520px] mx-auto px-3 sm:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-baseline gap-2.5 min-w-0">
         <span class="text-base sm:text-lg font-bold tracking-tight">NW India Weather</span>
-        <span class="text-xs mono" style="color: var(--ink-muted);">7-Day · 3-Hourly Multi-Model Forecast &amp; IMD Monitor</span>
+        <span class="hidden md:inline text-xs mono" style="color: var(--ink-muted);">7-Day · 3-Hourly Multi-Model Forecast &amp; IMD Monitor</span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
         <span id="initPill" class="tag mono">Init: —</span>
-        <span id="modelsPill" class="tag mono">Models: —</span>
-        <button id="refreshImdBtn" onclick="refreshIMD()" class="btn px-2.5 py-1 rounded text-xs font-medium">
-          ↻ Refresh IMD
+        <span id="modelsPill" class="hidden sm:inline-block tag mono">Models: —</span>
+        <button id="refreshImdBtn" onclick="refreshIMD()" class="btn px-2 sm:px-2.5 py-1 rounded font-medium">
+          ↻ IMD
         </button>
-        <button id="refreshAllBtn" onclick="refreshAllLive()" class="btn px-2.5 py-1 rounded text-xs font-medium">
+        <button id="refreshAllBtn" onclick="refreshAllLive()" class="hidden sm:inline-block btn px-2.5 py-1 rounded font-medium">
           Run Live Cycle
         </button>
-        <button id="themeToggle" onclick="toggleTheme()" class="btn-solid px-2.5 py-1 rounded text-xs font-medium" title="Switch Paper White / Matte Black">
+        <button id="themeToggle" onclick="toggleTheme()" class="btn-solid px-2 sm:px-2.5 py-1 rounded font-medium" title="Switch Paper White / Matte Black">
           Black Mode
         </button>
       </div>
     </div>
 
-    <!-- Navigation & Quick Cities -->
-    <div class="max-w-[1520px] mx-auto px-5 flex flex-wrap items-center justify-between gap-3 border-t" style="border-color: var(--border);">
-      <nav class="flex flex-wrap gap-6 text-xs sm:text-sm">
-        <button id="tab-forecast" onclick="switchTab('forecast')" class="tab-btn tab-active">7-Day Forecast &amp; Map</button>
-        <button id="tab-imd" onclick="switchTab('imd')" class="tab-btn">IMD Major Cities</button>
-        <button id="tab-compare" onclick="switchTab('compare')" class="tab-btn">Compare Cities</button>
-        <button id="tab-verify" onclick="switchTab('verify')" class="tab-btn">Accuracy Scorecard</button>
+    <!-- Navigation & Quick Cities (single-row horizontal scroll on mobile — never stacks 5 rows!) -->
+    <div class="max-w-[1520px] mx-auto px-3 sm:px-5 flex flex-col md:flex-row md:items-center md:justify-between gap-1.5 md:gap-3 border-t" style="border-color: var(--border);">
+      <nav class="flex flex-nowrap overflow-x-auto no-scrollbar whitespace-nowrap gap-5 sm:gap-6 text-xs sm:text-sm">
+        <button id="tab-forecast" onclick="switchTab('forecast')" class="tab-btn tab-active shrink-0">7-Day Forecast &amp; Map</button>
+        <button id="tab-imd" onclick="switchTab('imd')" class="tab-btn shrink-0">IMD Major Cities</button>
+        <button id="tab-compare" onclick="switchTab('compare')" class="tab-btn shrink-0">Compare Cities</button>
+        <button id="tab-verify" onclick="switchTab('verify')" class="tab-btn shrink-0">Accuracy Scorecard</button>
       </nav>
-      <div class="flex flex-wrap gap-1.5 py-1.5 text-xs" id="quickCities"></div>
+      <div class="flex flex-nowrap overflow-x-auto no-scrollbar whitespace-nowrap gap-1.5 py-1.5 text-xs border-t md:border-t-0" style="border-color: var(--border);" id="quickCities"></div>
     </div>
   </header>
 
-  <main class="max-w-[1520px] mx-auto px-5 py-5 space-y-5">
+  <main class="max-w-[1520px] mx-auto px-3 sm:px-5 py-3.5 sm:py-5 space-y-4 sm:space-y-5">
     <!-- TAB 1: 7-DAY FORECAST & MAP -->
     <section id="panel-forecast" class="space-y-4">
       <!-- Active WD Watch Bar -->
-      <div class="panel rounded px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 text-xs">
-          <span class="tag-alert uppercase tracking-wider">WD Watch</span>
-          <span style="color: var(--ink-muted);">Heaviest 7-day precipitation / snow forecast across NW India:</span>
+      <div class="panel rounded px-3 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 text-xs shrink-0">
+          <span class="tag-alert uppercase tracking-wider shrink-0">WD Watch</span>
+          <span class="hidden sm:inline" style="color: var(--ink-muted);">Heaviest 7-day precipitation / snow forecast across NW India:</span>
+          <span class="sm:hidden" style="color: var(--ink-muted);">Top 7d rain/snow:</span>
         </div>
-        <div id="wdRibbon" class="flex flex-wrap gap-1.5 text-xs"></div>
+        <div id="wdRibbon" class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar whitespace-nowrap gap-1.5 text-xs"></div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
         <!-- Left Column: Interactive Meteorological Map (Wind + Rain + Temp + Time Slider) -->
-        <div class="lg:col-span-5 space-y-4">
-          <div class="panel rounded p-3.5 space-y-3">
+        <div class="lg:col-span-5 min-w-0 space-y-4">
+          <div class="panel rounded p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
             <!-- Map Header & Layer Pills -->
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
+              <div class="min-w-0">
                 <h2 class="text-xs font-semibold uppercase tracking-wider" style="color: var(--ink-muted);">NW India Meteorological Map</h2>
-                <div id="mapFrameLabel" class="text-xs mono font-semibold mt-0.5">Loading frames...</div>
+                <div id="mapFrameLabel" class="text-xs mono font-semibold mt-0.5 truncate">Loading frames...</div>
               </div>
               <div class="flex flex-wrap gap-1 text-[11px]" id="layerButtons">
                 <button data-layer="rain" onclick="setMapLayer('rain')" class="btn-solid px-2 py-1 rounded font-medium">Rain (mm)</button>
@@ -176,7 +186,7 @@
             </div>
 
             <!-- Combinable Overlay Toggles -->
-            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] panel-subtle rounded px-2.5 py-1.5">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-[11px] panel-subtle rounded px-2.5 py-2">
               <div class="flex flex-wrap items-center gap-2.5">
                 <label class="flex items-center gap-1 cursor-pointer font-medium">
                   <input type="checkbox" id="ovWind" checked onchange="renderMap()" class="accent-emerald-600" />
@@ -191,8 +201,8 @@
                   Values
                 </label>
               </div>
-              <div class="flex items-center gap-1.5">
-                <select id="mapRainModel" onchange="renderMap()" class="btn rounded px-1.5 py-0.5 text-[11px] font-medium" title="Choose rainfall model source for map">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select id="mapRainModel" onchange="renderMap()" class="btn rounded px-1.5 py-0.5 text-[11px] font-medium max-w-full" title="Choose rainfall model source for map">
                   <option value="ml">Rain: Stacked ML</option>
                   <option value="ecmwf_ifs">Rain: ECMWF IFS ★ (Top Raw)</option>
                   <option value="ecmwf_aifs">Rain: ECMWF AIFS (AI)</option>
@@ -200,57 +210,57 @@
                   <option value="gfs">Rain: NOAA GFS</option>
                   <option value="gem">Rain: CMC GEM</option>
                 </select>
-                <button id="summaryModeBtn" onclick="toggleSummaryMode()" class="btn px-2 py-0.5 rounded text-[11px] font-medium">
+                <button id="summaryModeBtn" onclick="toggleSummaryMode()" class="btn px-2 py-0.5 rounded text-[11px] font-medium shrink-0">
                   7-Day Total
                 </button>
               </div>
             </div>
 
-            <!-- Map Canvas with Live Meteorological Datastamp Overlay -->
-            <div class="relative">
-              <div id="map" class="h-[430px] w-full rounded border" style="border-color: var(--border);"></div>
-              <div id="mapDatastamp" class="pointer-events-none absolute top-2.5 right-2.5 z-[500] rounded px-2.5 py-1.5 text-right mono shadow-sm" style="background: var(--surface); border: 1px solid var(--border-strong); opacity: 0.94;">
+            <!-- Isolated Map Canvas (traps Leaflet z-index so map NEVER covers header or detaches!) -->
+            <div class="map-shell rounded border" style="border-color: var(--border);">
+              <div id="map" class="h-[300px] sm:h-[380px] lg:h-[430px] w-full"></div>
+              <div id="mapDatastamp" class="pointer-events-none sm:absolute sm:top-2.5 sm:right-2.5 z-[500] px-2.5 py-1.5 sm:rounded sm:text-right flex sm:block flex-wrap items-center justify-between gap-2 mono border-t sm:border shadow-none sm:shadow-sm" style="background: var(--surface); border-color: var(--border-strong); opacity: 0.96;">
                 <div id="stampValid" class="text-[11px] font-bold leading-tight">VALID: —</div>
-                <div id="stampUtc" class="text-[10px] leading-tight mt-0.5" style="color: var(--ink-muted);">UTC: —</div>
-                <div id="stampInit" class="text-[9px] leading-tight mt-0.5 pt-0.5 border-t" style="border-color: var(--border); color: var(--ink-muted);">INIT: —</div>
+                <div id="stampUtc" class="text-[10px] leading-tight sm:mt-0.5" style="color: var(--ink-muted);">UTC: —</div>
+                <div id="stampInit" class="text-[9px] leading-tight sm:mt-0.5 sm:pt-0.5 sm:border-t" style="border-color: var(--border); color: var(--ink-muted);">INIT: —</div>
               </div>
             </div>
 
             <!-- 3-Hourly Western Disturbance Time Slider -->
             <div class="panel-subtle rounded p-2.5 space-y-1.5">
               <div class="flex items-center gap-2">
-                <button id="playMapBtn" onclick="togglePlayMap()" class="btn-solid px-2.5 py-1 rounded text-xs font-medium min-w-[66px]">
+                <button id="playMapBtn" onclick="togglePlayMap()" class="btn-solid px-2.5 py-1 rounded text-xs font-medium min-w-[64px] shrink-0">
                   ▶ Play
                 </button>
-                <input id="mapTimeSlider" type="range" min="0" max="55" value="0" oninput="onSlideMap(this.value)" class="flex-1 accent-black cursor-pointer" />
-                <span id="mapLeadTag" class="mono text-[11px] font-semibold min-w-[42px] text-right">+3h</span>
+                <input id="mapTimeSlider" type="range" min="0" max="55" value="0" oninput="onSlideMap(this.value)" class="flex-1 min-w-0 accent-black cursor-pointer" />
+                <span id="mapLeadTag" class="mono text-[11px] font-semibold min-w-[38px] text-right shrink-0">+3h</span>
               </div>
               <div id="mapLegend" class="flex flex-wrap items-center justify-between gap-2 text-[10px] mono pt-1 border-t" style="border-color: var(--border); color: var(--ink-muted);"></div>
             </div>
 
-            <div class="flex flex-wrap gap-1.5 text-[11px]" id="regionFilters"></div>
+            <div class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar whitespace-nowrap gap-1.5 text-[11px]" id="regionFilters"></div>
           </div>
 
-          <div class="panel rounded p-3.5">
+          <div class="panel rounded p-3 sm:p-3.5">
             <div class="flex items-center justify-between pb-2 mb-2 border-b text-[11px] uppercase tracking-wider" style="border-color: var(--border); color: var(--ink-muted);">
               <span>Stations</span>
               <span>IMD Live · 7d Rain</span>
             </div>
-            <div id="stationList" class="divide-y max-h-[380px] overflow-y-auto pr-1" style="border-color: var(--border);"></div>
+            <div id="stationList" class="divide-y max-h-[300px] sm:max-h-[380px] overflow-y-auto pr-1" style="border-color: var(--border);"></div>
           </div>
         </div>
 
         <!-- Right Column: Selected City Deep Dive -->
-        <div class="lg:col-span-7 space-y-4">
-          <div class="panel rounded p-4 space-y-4">
+        <div class="lg:col-span-7 min-w-0 space-y-4">
+          <div class="panel rounded p-3.5 sm:p-4 space-y-3.5 sm:space-y-4">
             <div class="flex flex-wrap items-start justify-between gap-3">
-              <div>
+              <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h2 id="cityTitle" class="text-xl font-bold tracking-tight">Loading...</h2>
+                  <h2 id="cityTitle" class="text-lg sm:text-xl font-bold tracking-tight">Loading...</h2>
                   <span id="cityRegionBadge" class="tag"></span>
                   <span id="cityWdBadge" class="tag"></span>
                 </div>
-                <p id="cityMeta" class="text-xs mono mt-1" style="color: var(--ink-muted);"></p>
+                <p id="cityMeta" class="text-[11px] sm:text-xs mono mt-1 break-words" style="color: var(--ink-muted);"></p>
               </div>
               <div class="flex flex-wrap items-center gap-2 text-xs">
                 <label class="btn px-2.5 py-1 rounded flex items-center gap-1.5 cursor-pointer">
@@ -263,57 +273,57 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="cityKpis"></div>
-            <div id="cityAdvisories" class="flex flex-wrap gap-2 text-xs"></div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3" id="cityKpis"></div>
+            <div id="cityAdvisories" class="flex flex-wrap gap-1.5 sm:gap-2 text-xs"></div>
           </div>
 
-          <!-- 7-Day Daily IST Strip -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2" id="dailyCards"></div>
+          <!-- 7-Day Daily IST Strip (horizontal swipe carousel on mobile, 7-col grid on desktop) -->
+          <div class="flex overflow-x-auto no-scrollbar gap-2 pb-1 sm:grid sm:grid-cols-4 lg:grid-cols-7 sm:overflow-visible sm:pb-0" id="dailyCards"></div>
 
           <!-- Chart 1: Temperature -->
-          <div class="panel rounded p-4">
-            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+          <div class="panel rounded p-3.5 sm:p-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-1.5 mb-2">
               <h3 class="text-sm font-semibold">2m Temperature — 7-Day 3-Hourly (IST)</h3>
-              <span class="text-[11px]" style="color: var(--ink-muted);">Solid line: Stacked ML · Shaded band: Conformal P10–P90 · Dashed: 30-Yr Climatology</span>
+              <span class="text-[11px]" style="color: var(--ink-muted);">Solid: Stacked ML · Band: P10–P90 · Dashed: 30-Yr Clim</span>
             </div>
-            <div id="chartTemp" class="h-[290px] w-full"></div>
+            <div id="chartTemp" class="h-[245px] sm:h-[290px] w-full"></div>
           </div>
 
           <!-- Chart 2: Precipitation & PoP + Individual Model Rainfall Comparison -->
-          <div class="panel rounded p-4 space-y-3">
+          <div class="panel rounded p-3.5 sm:p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-sm font-semibold">3-Hourly Precipitation (mm) &amp; Calibrated Rain Probability (%)</h3>
-                <span class="text-[11px]" style="color: var(--ink-muted);">ECMWF IFS ★ is our highest-accuracy raw global model (1.35°C RMSE); toggle below to inspect every individual model's rain run.</span>
+              <div class="min-w-0">
+                <h3 class="text-sm font-semibold">3-Hourly Precipitation (mm) &amp; Rain Probability (%)</h3>
+                <span class="text-[11px]" style="color: var(--ink-muted);">Toggle below to compare every individual global model's rain run.</span>
               </div>
-              <label class="btn px-2.5 py-1 rounded flex items-center gap-1.5 cursor-pointer text-xs font-medium">
+              <label class="btn px-2.5 py-1 rounded flex items-center gap-1.5 cursor-pointer text-xs font-medium shrink-0">
                 <input type="checkbox" id="toggleModelRain" onchange="renderCityCharts()" class="accent-blue-600" />
                 Overlay All 5 Models' Rain
               </label>
             </div>
             <!-- Per-Model 7-Day Rainfall Totals Strip -->
             <div id="modelRainCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs"></div>
-            <div id="chartPrecip" class="h-[260px] w-full"></div>
+            <div id="chartPrecip" class="h-[225px] sm:h-[260px] w-full"></div>
           </div>
 
           <!-- Chart 3: Wind & Upper-Air z500 -->
-          <div class="panel rounded p-4">
-            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+          <div class="panel rounded p-3.5 sm:p-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-1.5 mb-2">
               <h3 class="text-sm font-semibold">10m Wind Speed (m/s) &amp; 500 hPa Height (z500)</h3>
               <span class="text-[11px]" style="color: var(--ink-muted);">Falling z500 tracks approaching Western Disturbance trough</span>
             </div>
-            <div id="chartWind" class="h-[230px] w-full"></div>
+            <div id="chartWind" class="h-[205px] sm:h-[230px] w-full"></div>
           </div>
 
           <!-- Detailed 56-Step 3-Hourly Table -->
-          <div class="panel rounded p-4">
+          <div class="panel rounded p-3.5 sm:p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 class="text-sm font-semibold">3-Hourly Forecast Table (IST)</h3>
-              <div id="dayFilterButtons" class="flex flex-wrap gap-1 text-[11px]"></div>
+              <div id="dayFilterButtons" class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar whitespace-nowrap gap-1 text-[11px]"></div>
             </div>
             <div class="overflow-x-auto max-h-[340px] overflow-y-auto">
-              <table class="w-full text-left text-xs">
-                <thead class="text-[11px] uppercase border-b sticky top-0" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
+              <table class="w-full text-left text-xs whitespace-nowrap">
+                <thead class="text-[11px] uppercase border-b sticky top-0 z-10" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
                   <tr>
                     <th class="py-2 px-2">IST Time</th>
                     <th class="py-2 px-2">Condition</th>
@@ -560,6 +570,7 @@
 
     function resizeCharts() {
       [chartTemp, chartPrecip, chartWind, chartLead, chartImp, chartCmpTemp, chartCmpPrecip].forEach(c => c && c.resize());
+      if (map) map.invalidateSize({ animate: false });
     }
     window.addEventListener('resize', resizeCharts);
 
@@ -590,7 +601,12 @@
     }
 
     function initMap() {
-      map = L.map('map', { zoomControl: true, minZoom: 4, maxZoom: 10 }).setView([30.4, 75.5], 5);
+      map = L.map('map', {
+        zoomControl: true,
+        scrollWheelZoom: false,
+        minZoom: 4,
+        maxZoom: 10,
+      }).setView([30.4, 75.5], 5);
       // Borderless physical topographic relief (Himalayas + Plains) + official Survey of India boundaries overlay
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}', {
         attribution: 'Terrain &copy; Esri · Official India State Boundaries',
@@ -609,8 +625,24 @@
         })
         .catch(() => {});
 
-      // Frame full NW India cleanly including complete Jammu & Kashmir and Ladakh (up to 37.2°N)
-      map.fitBounds([[23.8, 68.6], [37.25, 81.1]], { padding: [12, 12] });
+      const fitNW = () => {
+        if (!map) return;
+        map.invalidateSize({ animate: false });
+        map.fitBounds([[23.8, 68.6], [37.25, 81.1]], { padding: [10, 10], animate: false });
+      };
+      fitNW();
+      setTimeout(fitNW, 180);
+      if (typeof ResizeObserver !== 'undefined') {
+        let lastW = 0;
+        const ro = new ResizeObserver((entries) => {
+          const w = Math.round(entries[0]?.contentRect?.width || 0);
+          if (w > 0 && Math.abs(w - lastW) > 12) {
+            lastW = w;
+            fitNW();
+          }
+        });
+        ro.observe(document.getElementById('map'));
+      }
       mapFitted = true;
     }
 
@@ -1103,7 +1135,7 @@
         if (d.fog_risk_max === 'high') tags.push(`<span style="color:#b45309;">Fog</span>`);
         const tagLine = tags.length ? `<div class="text-[9px] font-semibold mt-0.5">${tags.join(' · ')}</div>` : '';
         return `
-          <div onclick="setDayFilter('${d.ist_date}')" class="cursor-pointer panel rounded p-2 text-center transition hover:opacity-85" style="${heavy ? 'border-color: #2563eb; border-width: 1.5px;' : ''}">
+          <div onclick="setDayFilter('${d.ist_date}')" class="min-w-[112px] shrink-0 sm:min-w-0 cursor-pointer panel rounded p-2 text-center transition hover:opacity-85" style="${heavy ? 'border-color: #2563eb; border-width: 1.5px;' : ''}">
             <div class="text-[11px] font-semibold" style="color: var(--ink-muted);">${label}</div>
             <div class="text-sm font-bold mono mt-1">${fmt(d.t2m_min_c, 0)}° / ${fmt(d.t2m_max_c, 0)}°</div>
             <div class="text-[11px] mono mt-0.5 font-semibold">${fmt(d.precip_24h_mm, 1, ' mm')}</div>
