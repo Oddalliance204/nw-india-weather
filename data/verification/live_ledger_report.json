@@ -1,317 +1,374 @@
 {
-  "generated_at_utc": "2026-12-25T23:13:57.574474+00:00",
-  "archived_runs_count": 2,
+  "generated_at_utc": "2026-12-26T06:33:06.138817+00:00",
+  "archived_runs_count": 3,
   "archived_runs": [
     "20261225_1200",
-    "20261225_1800"
+    "20261225_1800",
+    "20261226_0600"
   ],
   "obs_verification": {
-    "n_matched": 0,
-    "by_model": {},
-    "by_lead_day": {}
-  },
-  "imd_station_verification": {
-    "n_matched": 36,
+    "n_matched": 100,
     "by_model": {
       "ml_blend": {
-        "rmse_c": 2.28,
-        "mae_c": 1.92,
-        "bias_c": -1.54,
-        "n": 36
+        "rmse_c": 2.165,
+        "mae_c": 1.665,
+        "bias_c": -0.692,
+        "n": 100
       },
       "ecmwf_ifs": {
-        "rmse_c": 1.92,
-        "mae_c": 1.39,
-        "bias_c": -1.14,
-        "n": 36
+        "rmse_c": 1.198,
+        "mae_c": 0.957,
+        "bias_c": -0.389,
+        "n": 100
       },
       "ecmwf_aifs": {
-        "rmse_c": 2.1,
-        "mae_c": 1.52,
-        "bias_c": -0.51,
-        "n": 36
+        "rmse_c": 1.361,
+        "mae_c": 1.08,
+        "bias_c": 0.136,
+        "n": 100
       },
       "icon": {
-        "rmse_c": 1.36,
-        "mae_c": 0.94,
-        "bias_c": -0.09,
-        "n": 36
+        "rmse_c": 2.715,
+        "mae_c": 1.867,
+        "bias_c": 0.881,
+        "n": 100
       },
       "gfs": {
-        "rmse_c": 2.72,
-        "mae_c": 2.09,
-        "bias_c": 0.27,
-        "n": 27
+        "rmse_c": 2.531,
+        "mae_c": 1.985,
+        "bias_c": 0.975,
+        "n": 75
       },
       "gem": {
-        "rmse_c": 2.89,
-        "mae_c": 2.17,
-        "bias_c": -1.81,
-        "n": 36
+        "rmse_c": 3.138,
+        "mae_c": 2.606,
+        "bias_c": -0.92,
+        "n": 100
       },
       "raw_ens_mean": {
-        "rmse_c": 1.84,
-        "mae_c": 1.31,
-        "bias_c": -0.72,
-        "n": 36
+        "rmse_c": 1.712,
+        "mae_c": 1.338,
+        "bias_c": 0.086,
+        "n": 100
       },
       "climatology": {
-        "rmse_c": 7.25,
-        "mae_c": 6.87,
-        "bias_c": -6.87,
-        "n": 36
+        "rmse_c": 5.48,
+        "mae_c": 5.003,
+        "bias_c": -4.745,
+        "n": 100
+      }
+    },
+    "by_lead_day": {
+      "day_1": {
+        "n": 100,
+        "ml_rmse_c": 2.165,
+        "ifs_rmse_c": 1.198,
+        "pi80_coverage": 0.52
+      }
+    }
+  },
+  "imd_station_verification": {
+    "n_matched": 102,
+    "by_model": {
+      "ml_blend": {
+        "rmse_c": 2.36,
+        "mae_c": 1.87,
+        "bias_c": -1.34,
+        "n": 102
+      },
+      "ecmwf_ifs": {
+        "rmse_c": 2.19,
+        "mae_c": 1.52,
+        "bias_c": -0.66,
+        "n": 102
+      },
+      "ecmwf_aifs": {
+        "rmse_c": 2.6,
+        "mae_c": 1.83,
+        "bias_c": -0.25,
+        "n": 102
+      },
+      "icon": {
+        "rmse_c": 1.86,
+        "mae_c": 1.26,
+        "bias_c": 0.04,
+        "n": 102
+      },
+      "gfs": {
+        "rmse_c": 2.76,
+        "mae_c": 2.06,
+        "bias_c": 0.49,
+        "n": 60
+      },
+      "gem": {
+        "rmse_c": 2.86,
+        "mae_c": 2.21,
+        "bias_c": -1.19,
+        "n": 102
+      },
+      "raw_ens_mean": {
+        "rmse_c": 1.99,
+        "mae_c": 1.37,
+        "bias_c": -0.39,
+        "n": 102
+      },
+      "climatology": {
+        "rmse_c": 6.7,
+        "mae_c": 6.03,
+        "bias_c": -5.92,
+        "n": 102
       }
     },
     "recent_matches": [
       {
-        "station": "Amritsar",
-        "ist_label": "26 Dec 05:30 IST",
-        "lead_hours": 6,
-        "imd_obs_c": 15.0,
-        "ml_pred_c": 13.1,
-        "ifs_pred_c": 14.3,
-        "err_c": -1.9,
-        "source": "IMD/AAI Synoptic METAR"
-      },
-      {
-        "station": "New Delhi (Safdarjung)",
-        "ist_label": "26 Dec 05:30 IST",
-        "lead_hours": 6,
-        "imd_obs_c": 16.0,
-        "ml_pred_c": 13.7,
-        "ifs_pred_c": 15.5,
-        "err_c": -2.3,
-        "source": "IMD/AAI Synoptic METAR"
-      },
-      {
-        "station": "Amritsar",
-        "ist_label": "26 Dec 05:30 IST",
+        "station": "Agra",
+        "ist_label": "26 Dec 11:30 IST",
         "lead_hours": 12,
-        "imd_obs_c": 15.0,
-        "ml_pred_c": 13.2,
-        "ifs_pred_c": 14.3,
-        "err_c": -1.8,
-        "source": "IMD/AAI Synoptic METAR"
+        "imd_obs_c": 24.0,
+        "ml_pred_c": 22.5,
+        "ifs_pred_c": 22.8,
+        "err_c": -1.5,
+        "source": "IEM:VIAG"
       },
       {
-        "station": "New Delhi (Safdarjung)",
-        "ist_label": "26 Dec 05:30 IST",
+        "station": "Amritsar",
+        "ist_label": "26 Dec 11:30 IST",
         "lead_hours": 12,
         "imd_obs_c": 16.0,
-        "ml_pred_c": 13.4,
-        "ifs_pred_c": 15.5,
-        "err_c": -2.6,
-        "source": "IMD/AAI Synoptic METAR"
-      },
-      {
-        "station": "Agra",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 3,
-        "imd_obs_c": 17.0,
-        "ml_pred_c": 14.8,
-        "ifs_pred_c": 16.3,
-        "err_c": -2.2,
-        "source": "IEM:VIAG"
-      },
-      {
-        "station": "Amritsar",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 3,
-        "imd_obs_c": 15.0,
-        "ml_pred_c": 14.0,
-        "ifs_pred_c": 14.9,
-        "err_c": -1.0,
+        "ml_pred_c": 16.4,
+        "ifs_pred_c": 16.8,
+        "err_c": 0.4,
         "source": "IEM:VIAR"
       },
       {
         "station": "Chandigarh",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 3,
-        "imd_obs_c": 19.0,
-        "ml_pred_c": 13.7,
-        "ifs_pred_c": 15.1,
-        "err_c": -5.3,
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
+        "imd_obs_c": 23.0,
+        "ml_pred_c": 18.2,
+        "ifs_pred_c": 17.5,
+        "err_c": -4.8,
         "source": "IEM:VICG"
       },
       {
-        "station": "New Delhi (Safdarjung)",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 3,
-        "imd_obs_c": 16.0,
-        "ml_pred_c": 13.9,
-        "ifs_pred_c": 16.0,
-        "err_c": -2.1,
-        "source": "IEM:VIDD"
-      },
-      {
-        "station": "Jammu",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 3,
-        "imd_obs_c": 16.0,
-        "ml_pred_c": 13.4,
-        "ifs_pred_c": 13.0,
-        "err_c": -2.6,
-        "source": "IEM:VIJU"
-      },
-      {
-        "station": "Leh",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 3,
-        "imd_obs_c": -3.0,
-        "ml_pred_c": -3.8,
-        "ifs_pred_c": -6.1,
-        "err_c": -0.8,
-        "source": "IEM:VILH"
-      },
-      {
-        "station": "Jaipur",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 3,
-        "imd_obs_c": 18.0,
-        "ml_pred_c": 17.1,
-        "ifs_pred_c": 17.8,
-        "err_c": -0.9,
-        "source": "IEM:VIJP"
-      },
-      {
-        "station": "Agra",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 9,
-        "imd_obs_c": 17.0,
-        "ml_pred_c": 15.1,
-        "ifs_pred_c": 16.3,
-        "err_c": -1.9,
-        "source": "IEM:VIAG"
-      },
-      {
-        "station": "Amritsar",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 9,
-        "imd_obs_c": 15.0,
-        "ml_pred_c": 13.9,
-        "ifs_pred_c": 14.9,
-        "err_c": -1.1,
-        "source": "IEM:VIAR"
-      },
-      {
-        "station": "Chandigarh",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 9,
-        "imd_obs_c": 19.0,
-        "ml_pred_c": 13.5,
-        "ifs_pred_c": 15.1,
-        "err_c": -5.5,
-        "source": "IEM:VICG"
-      },
-      {
-        "station": "New Delhi (Safdarjung)",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 9,
-        "imd_obs_c": 16.0,
-        "ml_pred_c": 13.8,
-        "ifs_pred_c": 16.0,
-        "err_c": -2.2,
-        "source": "IEM:VIDD"
-      },
-      {
-        "station": "Jammu",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 9,
-        "imd_obs_c": 16.0,
-        "ml_pred_c": 13.5,
-        "ifs_pred_c": 13.0,
-        "err_c": -2.5,
-        "source": "IEM:VIJU"
-      },
-      {
-        "station": "Leh",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 9,
-        "imd_obs_c": -3.0,
-        "ml_pred_c": -3.3,
-        "ifs_pred_c": -6.1,
-        "err_c": -0.3,
-        "source": "IEM:VILH"
-      },
-      {
-        "station": "Jaipur",
-        "ist_label": "26 Dec 02:30 IST",
-        "lead_hours": 9,
-        "imd_obs_c": 18.0,
-        "ml_pred_c": 17.2,
-        "ifs_pred_c": 17.8,
-        "err_c": -0.8,
-        "source": "IEM:VIJP"
-      },
-      {
-        "station": "Agra",
-        "ist_label": "25 Dec 23:30 IST",
-        "lead_hours": 6,
-        "imd_obs_c": 19.0,
-        "ml_pred_c": 16.6,
-        "ifs_pred_c": 17.4,
-        "err_c": -2.4,
-        "source": "IEM:VIAG"
-      },
-      {
-        "station": "Amritsar",
-        "ist_label": "25 Dec 23:30 IST",
-        "lead_hours": 6,
-        "imd_obs_c": 16.0,
-        "ml_pred_c": 14.4,
-        "ifs_pred_c": 15.2,
-        "err_c": -1.6,
-        "source": "IEM:VIAR"
-      },
-      {
-        "station": "Chandigarh",
-        "ist_label": "25 Dec 23:30 IST",
-        "lead_hours": 6,
-        "imd_obs_c": 19.0,
-        "ml_pred_c": 13.7,
-        "ifs_pred_c": 14.9,
-        "err_c": -5.3,
-        "source": "IEM:VICG"
-      },
-      {
-        "station": "New Delhi (Safdarjung)",
-        "ist_label": "25 Dec 23:30 IST",
-        "lead_hours": 6,
-        "imd_obs_c": 17.0,
-        "ml_pred_c": 14.8,
-        "ifs_pred_c": 17.3,
-        "err_c": -2.2,
-        "source": "IEM:VIDD"
-      },
-      {
-        "station": "Jammu",
-        "ist_label": "25 Dec 23:30 IST",
-        "lead_hours": 6,
-        "imd_obs_c": 16.0,
-        "ml_pred_c": 14.0,
-        "ifs_pred_c": 13.8,
-        "err_c": -2.0,
-        "source": "IEM:VIJU"
-      },
-      {
-        "station": "Leh",
-        "ist_label": "25 Dec 23:30 IST",
-        "lead_hours": 6,
-        "imd_obs_c": -2.0,
-        "ml_pred_c": -2.8,
-        "ifs_pred_c": -5.6,
-        "err_c": -0.8,
-        "source": "IEM:VILH"
-      },
-      {
-        "station": "Jaipur",
-        "ist_label": "25 Dec 23:30 IST",
-        "lead_hours": 6,
+        "station": "Dehradun",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
         "imd_obs_c": 20.0,
-        "ml_pred_c": 18.8,
-        "ifs_pred_c": 18.8,
-        "err_c": -1.2,
+        "ml_pred_c": 22.8,
+        "ifs_pred_c": 22.1,
+        "err_c": 2.8,
+        "source": "IMD/AAI Synoptic METAR"
+      },
+      {
+        "station": "New Delhi (Safdarjung)",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
+        "imd_obs_c": 22.0,
+        "ml_pred_c": 21.9,
+        "ifs_pred_c": 21.7,
+        "err_c": -0.1,
+        "source": "IEM:VIDD"
+      },
+      {
+        "station": "Dharamshala",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
+        "imd_obs_c": 15.0,
+        "ml_pred_c": 12.8,
+        "ifs_pred_c": 12.5,
+        "err_c": -2.2,
+        "source": "IMD/AAI Synoptic METAR"
+      },
+      {
+        "station": "Jammu",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
+        "imd_obs_c": 15.0,
+        "ml_pred_c": 15.4,
+        "ifs_pred_c": 15.4,
+        "err_c": 0.4,
+        "source": "IEM:VIJU"
+      },
+      {
+        "station": "Leh",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
+        "imd_obs_c": 5.0,
+        "ml_pred_c": 0.7,
+        "ifs_pred_c": 2.3,
+        "err_c": -4.3,
+        "source": "IEM:VILH"
+      },
+      {
+        "station": "Jaipur",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
+        "imd_obs_c": 23.0,
+        "ml_pred_c": 22.2,
+        "ifs_pred_c": 23.5,
+        "err_c": -0.8,
         "source": "IEM:VIJP"
+      },
+      {
+        "station": "Kota",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
+        "imd_obs_c": 26.0,
+        "ml_pred_c": 24.7,
+        "ifs_pred_c": 25.5,
+        "err_c": -1.3,
+        "source": "IEM:VIKO"
+      },
+      {
+        "station": "Bhuntar (Kullu)",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
+        "imd_obs_c": 16.0,
+        "ml_pred_c": 11.9,
+        "ifs_pred_c": 15.1,
+        "err_c": -4.1,
+        "source": "IEM:VIBR"
+      },
+      {
+        "station": "Shimla",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
+        "imd_obs_c": 20.0,
+        "ml_pred_c": 13.3,
+        "ifs_pred_c": 12.7,
+        "err_c": -6.7,
+        "source": "IMD/AAI Synoptic METAR"
+      },
+      {
+        "station": "Srinagar",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
+        "imd_obs_c": 0.0,
+        "ml_pred_c": 1.4,
+        "ifs_pred_c": 0.6,
+        "err_c": 1.4,
+        "source": "IEM:VISR"
+      },
+      {
+        "station": "Udaipur",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 12,
+        "imd_obs_c": 22.0,
+        "ml_pred_c": 22.9,
+        "ifs_pred_c": 24.5,
+        "err_c": 0.9,
+        "source": "IEM:VAUD"
+      },
+      {
+        "station": "Agra",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 18,
+        "imd_obs_c": 24.0,
+        "ml_pred_c": 22.5,
+        "ifs_pred_c": 22.8,
+        "err_c": -1.5,
+        "source": "IEM:VIAG"
+      },
+      {
+        "station": "Amritsar",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 18,
+        "imd_obs_c": 16.0,
+        "ml_pred_c": 16.8,
+        "ifs_pred_c": 16.8,
+        "err_c": 0.8,
+        "source": "IEM:VIAR"
+      },
+      {
+        "station": "Chandigarh",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 18,
+        "imd_obs_c": 23.0,
+        "ml_pred_c": 18.1,
+        "ifs_pred_c": 17.5,
+        "err_c": -4.9,
+        "source": "IEM:VICG"
+      },
+      {
+        "station": "Dehradun",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 18,
+        "imd_obs_c": 20.0,
+        "ml_pred_c": 23.1,
+        "ifs_pred_c": 22.1,
+        "err_c": 3.1,
+        "source": "IMD/AAI Synoptic METAR"
+      },
+      {
+        "station": "New Delhi (Safdarjung)",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 18,
+        "imd_obs_c": 22.0,
+        "ml_pred_c": 22.0,
+        "ifs_pred_c": 21.7,
+        "err_c": -0.0,
+        "source": "IEM:VIDD"
+      },
+      {
+        "station": "Dharamshala",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 18,
+        "imd_obs_c": 15.0,
+        "ml_pred_c": 13.4,
+        "ifs_pred_c": 12.5,
+        "err_c": -1.6,
+        "source": "IMD/AAI Synoptic METAR"
+      },
+      {
+        "station": "Jammu",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 18,
+        "imd_obs_c": 15.0,
+        "ml_pred_c": 15.7,
+        "ifs_pred_c": 15.4,
+        "err_c": 0.7,
+        "source": "IEM:VIJU"
+      },
+      {
+        "station": "Leh",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 18,
+        "imd_obs_c": 5.0,
+        "ml_pred_c": 0.1,
+        "ifs_pred_c": 2.3,
+        "err_c": -4.9,
+        "source": "IEM:VILH"
+      },
+      {
+        "station": "Jaipur",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 18,
+        "imd_obs_c": 23.0,
+        "ml_pred_c": 22.7,
+        "ifs_pred_c": 23.5,
+        "err_c": -0.3,
+        "source": "IEM:VIJP"
+      },
+      {
+        "station": "Kota",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 18,
+        "imd_obs_c": 26.0,
+        "ml_pred_c": 24.7,
+        "ifs_pred_c": 25.5,
+        "err_c": -1.3,
+        "source": "IEM:VIKO"
+      },
+      {
+        "station": "Bhuntar (Kullu)",
+        "ist_label": "26 Dec 11:30 IST",
+        "lead_hours": 18,
+        "imd_obs_c": 16.0,
+        "ml_pred_c": 11.9,
+        "ifs_pred_c": 15.1,
+        "err_c": -4.1,
+        "source": "IEM:VIBR"
       }
     ]
   }
