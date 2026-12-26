@@ -403,12 +403,12 @@
         </div>
       </div>
 
-      <!-- Phase 2A Real IMD/WMO Station-Truth Calibration Verification -->
+      <!-- Phase 2B Real IMD/WMO Station-Truth Calibration Verification -->
       <div class="panel rounded p-4 space-y-3" style="border-color: var(--border-strong);">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold">Phase 2A — Real IMD/WMO Station-Truth Calibration (Holdout)</h3>
-            <p id="stationCalMeta" class="text-xs mt-0.5" style="color: var(--ink-muted);">Microclimate + causal EWMA downscaling evaluated strictly out-of-sample against real city station thermometers.</p>
+            <h3 id="stationCalTitle" class="text-sm font-bold">Phase 2B — Causal Multi-Model Station-Truth Calibration (Holdout)</h3>
+            <p id="stationCalMeta" class="text-xs mt-0.5" style="color: var(--ink-muted);">Causal per-model (ICON+IFS+GFS+GEM) station debiasing evaluated strictly out-of-sample against real city thermometers.</p>
           </div>
           <span id="stationCalBadge" class="tag mono">Loading...</span>
         </div>
@@ -1449,6 +1449,7 @@
       const ifs = ov.ecmwf_ifs || {};
       const ws2 = ov.ws_phase2a_cal || {};
       const ws1 = ov.ws_phase1c_grid || {};
+      if (sc.version) document.getElementById('stationCalTitle').textContent = sc.version;
       document.getElementById('stationCalBadge').textContent = `+${ov.skill_vs_phase1c_pct ?? 0}% vs Grid ML · +${ov.skill_vs_ecmwf_ifs_pct ?? 0}% vs IFS`;
       document.getElementById('stationCalMeta').textContent =
         `Strict Dec 7–23 holdout against ${(sc.n_test_station_matches || 0).toLocaleString()} real IMD/WMO thermometer readings (${sc.n_stations_calibrated || 0} calibrated stations, trained strictly pre-Nov 30).`;
@@ -1483,7 +1484,7 @@
               <th class="py-1.5 px-2">City (IMD/WMO)</th>
               <th class="py-1.5 px-2">ECMWF IFS</th>
               <th class="py-1.5 px-2">Before (Grid ML)</th>
-              <th class="py-1.5 px-2">After (Phase 2A)</th>
+              <th class="py-1.5 px-2">After (Phase 2B)</th>
               <th class="py-1.5 px-2">Bias (Before → After)</th>
               <th class="py-1.5 px-2">RMSE Gain</th>
             </tr>
