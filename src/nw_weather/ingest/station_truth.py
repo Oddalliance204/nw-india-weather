@@ -211,6 +211,7 @@ def _fetch_iem_metar_batch(
         ("data", "sknt"),
         ("data", "drct"),
         ("data", "vsby"),
+        ("data", "wxcodes"),
         ("year1", d1.year),
         ("month1", d1.month),
         ("day1", d1.day),
@@ -254,6 +255,7 @@ def _fetch_iem_metar_batch(
             "st_wdir_deg": pd.to_numeric(df.get("drct"), errors="coerce"),
             "st_vis_km": pd.to_numeric(df.get("vsby"), errors="coerce") * 1.60934,
             "st_mslp_hpa": np.nan,
+            "st_wxcodes": df["wxcodes"].fillna("").astype(str) if "wxcodes" in df.columns else "",
             "st_source": "IEM:" + df["station"].astype(str),
         }
     )
@@ -418,6 +420,7 @@ def refresh_recent_station_truth(days: int = 16) -> pd.DataFrame:
         "st_wdir_deg",
         "st_vis_km",
         "st_mslp_hpa",
+        "st_wxcodes",
         "st_source",
     ]
     recent_clean = (

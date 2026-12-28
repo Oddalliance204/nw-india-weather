@@ -127,7 +127,7 @@ def fetch_live_forecasts(batch_size: int = 5) -> tuple[pd.DataFrame, pd.DataFram
                         "wind_speed_unit": "ms",
                         "timezone": "UTC",
                     }
-                    payload = get_json(url, params=params, timeout=30.0, max_retries=3)
+                    payload = get_json(url, params=params, timeout=45.0, max_retries=5, base_sleep=2.0)
                     items = payload if isinstance(payload, list) else [payload]
                     for st, item in zip(batch, items):
                         df_p = _parse_live_item(item, st.station_id, model_key, init_utc, SURFACE_VARS)

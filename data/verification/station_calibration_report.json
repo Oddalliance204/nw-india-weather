@@ -1,5 +1,5 @@
 {
-  "version": "Phase 2B \u2014 Causal Multi-Model (ICON+IFS+GFS+GEM) Station-Truth Debiaser",
+  "version": "Phase 2C \u2014 Adaptive Inverse-MSE\u00b2 (ICON+IFS+GFS+GEM) Station-Truth Debiaser",
   "test_window": [
     "2026-12-07 03:00:00+00:00",
     "2026-12-23 21:00:00+00:00"
@@ -8,19 +8,21 @@
   "n_test_station_matches": 14384,
   "n_stations_calibrated": 24,
   "debias_weights_icon_ifs_gfs_gem": [
-    0.3981,
-    0.3303,
-    0.143,
-    0.1286
+    0.3965,
+    0.3289,
+    0.1429,
+    0.1317
   ],
-  "station_cqr_add_t2m_c": 0.907,
+  "mean_adaptive_w_icon_test": 0.361,
+  "mean_adaptive_w_ifs_test": 0.302,
+  "station_cqr_add_t2m_c": 0.918,
   "station_cqr_add_ws10m_ms": 0.281,
   "overall": {
     "n_samples": 14384,
     "phase2a_station_cal": {
-      "rmse": 2.045,
-      "mae": 1.442,
-      "bias": -0.088
+      "rmse": 2.019,
+      "mae": 1.422,
+      "bias": -0.055
     },
     "phase1c_grid_ml": {
       "rmse": 2.831,
@@ -57,7 +59,7 @@
       "mae": 2.474,
       "bias": -0.508
     },
-    "pi80_coverage_cal": 0.746,
+    "pi80_coverage_cal": 0.758,
     "ws_phase2a_cal": {
       "rmse": 0.828,
       "bias": -0.058
@@ -70,18 +72,18 @@
       "rmse": 1.218,
       "bias": 0.285
     },
-    "skill_vs_phase1c_pct": 27.76,
-    "skill_vs_ecmwf_ifs_pct": 32.8,
-    "skill_vs_icon_pct": 15.0,
-    "skill_vs_raw_ens_pct": 23.44
+    "skill_vs_phase1c_pct": 28.68,
+    "skill_vs_ecmwf_ifs_pct": 33.65,
+    "skill_vs_icon_pct": 16.08,
+    "skill_vs_raw_ens_pct": 24.41
   },
   "by_lead_day": {
     "day_1": {
       "n_samples": 2566,
       "phase2a_station_cal": {
-        "rmse": 1.724,
-        "mae": 1.161,
-        "bias": -0.021
+        "rmse": 1.677,
+        "mae": 1.129,
+        "bias": 0.031
       },
       "phase1c_grid_ml": {
         "rmse": 2.698,
@@ -118,7 +120,7 @@
         "mae": 2.436,
         "bias": -0.669
       },
-      "pi80_coverage_cal": 0.707,
+      "pi80_coverage_cal": 0.727,
       "ws_phase2a_cal": {
         "rmse": 0.783,
         "bias": -0.021
@@ -135,9 +137,9 @@
     "day_2": {
       "n_samples": 2402,
       "phase2a_station_cal": {
-        "rmse": 1.89,
-        "mae": 1.317,
-        "bias": -0.069
+        "rmse": 1.858,
+        "mae": 1.29,
+        "bias": -0.025
       },
       "phase1c_grid_ml": {
         "rmse": 2.745,
@@ -174,7 +176,7 @@
         "mae": 2.495,
         "bias": -0.684
       },
-      "pi80_coverage_cal": 0.748,
+      "pi80_coverage_cal": 0.761,
       "ws_phase2a_cal": {
         "rmse": 0.808,
         "bias": -0.044
@@ -191,9 +193,9 @@
     "day_3": {
       "n_samples": 2240,
       "phase2a_station_cal": {
-        "rmse": 2.003,
-        "mae": 1.413,
-        "bias": -0.045
+        "rmse": 1.975,
+        "mae": 1.39,
+        "bias": 0.003
       },
       "phase1c_grid_ml": {
         "rmse": 2.742,
@@ -230,7 +232,7 @@
         "mae": 2.541,
         "bias": -0.663
       },
-      "pi80_coverage_cal": 0.761,
+      "pi80_coverage_cal": 0.767,
       "ws_phase2a_cal": {
         "rmse": 0.845,
         "bias": -0.054
@@ -247,9 +249,9 @@
     "day_4": {
       "n_samples": 2080,
       "phase2a_station_cal": {
-        "rmse": 2.09,
-        "mae": 1.494,
-        "bias": -0.048
+        "rmse": 2.061,
+        "mae": 1.468,
+        "bias": -0.01
       },
       "phase1c_grid_ml": {
         "rmse": 2.815,
@@ -286,7 +288,7 @@
         "mae": 2.54,
         "bias": -0.543
       },
-      "pi80_coverage_cal": 0.751,
+      "pi80_coverage_cal": 0.765,
       "ws_phase2a_cal": {
         "rmse": 0.838,
         "bias": -0.052
@@ -303,9 +305,9 @@
     "day_5": {
       "n_samples": 1919,
       "phase2a_station_cal": {
-        "rmse": 2.179,
-        "mae": 1.559,
-        "bias": -0.124
+        "rmse": 2.157,
+        "mae": 1.549,
+        "bias": -0.092
       },
       "phase1c_grid_ml": {
         "rmse": 2.905,
@@ -342,7 +344,7 @@
         "mae": 2.466,
         "bias": -0.386
       },
-      "pi80_coverage_cal": 0.756,
+      "pi80_coverage_cal": 0.767,
       "ws_phase2a_cal": {
         "rmse": 0.838,
         "bias": -0.079
@@ -359,9 +361,9 @@
     "day_6": {
       "n_samples": 1755,
       "phase2a_station_cal": {
-        "rmse": 2.253,
-        "mae": 1.63,
-        "bias": -0.158
+        "rmse": 2.239,
+        "mae": 1.627,
+        "bias": -0.15
       },
       "phase1c_grid_ml": {
         "rmse": 2.957,
@@ -398,7 +400,7 @@
         "mae": 2.387,
         "bias": -0.218
       },
-      "pi80_coverage_cal": 0.769,
+      "pi80_coverage_cal": 0.772,
       "ws_phase2a_cal": {
         "rmse": 0.833,
         "bias": -0.092
@@ -415,9 +417,9 @@
     "day_7": {
       "n_samples": 1422,
       "phase2a_station_cal": {
-        "rmse": 2.351,
-        "mae": 1.733,
-        "bias": -0.23
+        "rmse": 2.347,
+        "mae": 1.735,
+        "bias": -0.246
       },
       "phase1c_grid_ml": {
         "rmse": 3.098,
@@ -454,7 +456,7 @@
         "mae": 2.423,
         "bias": -0.145
       },
-      "pi80_coverage_cal": 0.742,
+      "pi80_coverage_cal": 0.757,
       "ws_phase2a_cal": {
         "rmse": 0.875,
         "bias": -0.089
@@ -473,9 +475,9 @@
     "foothills": {
       "n_samples": 2243,
       "phase2a_station_cal": {
-        "rmse": 1.806,
-        "mae": 1.337,
-        "bias": -0.104
+        "rmse": 1.808,
+        "mae": 1.33,
+        "bias": -0.05
       },
       "phase1c_grid_ml": {
         "rmse": 2.819,
@@ -512,7 +514,7 @@
         "mae": 2.439,
         "bias": -0.941
       },
-      "pi80_coverage_cal": 0.78,
+      "pi80_coverage_cal": 0.795,
       "ws_phase2a_cal": {
         "rmse": 0.652,
         "bias": 0.197
@@ -529,9 +531,9 @@
     "high_himalaya": {
       "n_samples": 1836,
       "phase2a_station_cal": {
-        "rmse": 2.691,
-        "mae": 2.134,
-        "bias": -1.137
+        "rmse": 2.485,
+        "mae": 1.913,
+        "bias": -0.872
       },
       "phase1c_grid_ml": {
         "rmse": 4.816,
@@ -568,7 +570,7 @@
         "mae": 3.338,
         "bias": -2.176
       },
-      "pi80_coverage_cal": 0.81,
+      "pi80_coverage_cal": 0.776,
       "ws_phase2a_cal": {
         "rmse": 0.775,
         "bias": 0.094
@@ -585,9 +587,9 @@
     "igp": {
       "n_samples": 5531,
       "phase2a_station_cal": {
-        "rmse": 1.684,
-        "mae": 1.261,
-        "bias": 0.09
+        "rmse": 1.701,
+        "mae": 1.274,
+        "bias": 0.087
       },
       "phase1c_grid_ml": {
         "rmse": 1.959,
@@ -624,7 +626,7 @@
         "mae": 2.2,
         "bias": 0.629
       },
-      "pi80_coverage_cal": 0.72,
+      "pi80_coverage_cal": 0.749,
       "ws_phase2a_cal": {
         "rmse": 0.875,
         "bias": -0.16
@@ -641,9 +643,9 @@
     "thar": {
       "n_samples": 4774,
       "phase2a_station_cal": {
-        "rmse": 2.236,
-        "mae": 1.434,
-        "bias": 0.118
+        "rmse": 2.241,
+        "mae": 1.449,
+        "bias": 0.094
       },
       "phase1c_grid_ml": {
         "rmse": 2.655,
@@ -680,7 +682,7 @@
         "mae": 2.475,
         "bias": -0.979
       },
-      "pi80_coverage_cal": 0.736,
+      "pi80_coverage_cal": 0.745,
       "ws_phase2a_cal": {
         "rmse": 0.862,
         "bias": -0.122
@@ -702,10 +704,10 @@
       "n": 336,
       "rmse_ifs": 4.3,
       "rmse_before": 4.12,
-      "rmse_after": 1.58,
+      "rmse_after": 1.59,
       "bias_before": -3.46,
-      "bias_after": -0.51,
-      "gain_pct": 61.6
+      "bias_after": -0.56,
+      "gain_pct": 61.5
     },
     {
       "station_id": "IN_IXL",
@@ -713,10 +715,21 @@
       "n": 767,
       "rmse_ifs": 7.18,
       "rmse_before": 6.13,
-      "rmse_after": 3.25,
+      "rmse_after": 3.12,
       "bias_before": -4.94,
-      "bias_after": -1.53,
-      "gain_pct": 47.0
+      "bias_after": -1.26,
+      "gain_pct": 49.1
+    },
+    {
+      "station_id": "IN_SXR",
+      "name": "Srinagar",
+      "n": 767,
+      "rmse_ifs": 3.51,
+      "rmse_before": 3.76,
+      "rmse_after": 1.92,
+      "bias_before": -2.91,
+      "bias_after": -0.72,
+      "gain_pct": 48.9
     },
     {
       "station_id": "IN_KUU",
@@ -724,21 +737,10 @@
       "n": 302,
       "rmse_ifs": 3.22,
       "rmse_before": 3.11,
-      "rmse_after": 1.85,
+      "rmse_after": 1.86,
       "bias_before": 1.57,
-      "bias_after": -0.27,
-      "gain_pct": 40.6
-    },
-    {
-      "station_id": "IN_DEL_SAF",
-      "name": "New Delhi (Safdarjung)",
-      "n": 767,
-      "rmse_ifs": 2.08,
-      "rmse_before": 2.08,
-      "rmse_after": 1.27,
-      "bias_before": -0.03,
-      "bias_after": -0.27,
-      "gain_pct": 39.0
+      "bias_after": -0.28,
+      "gain_pct": 40.1
     },
     {
       "station_id": "IN_UDR",
@@ -748,7 +750,7 @@
       "rmse_before": 3.2,
       "rmse_after": 1.97,
       "bias_before": 2.27,
-      "bias_after": 0.28,
+      "bias_after": 0.38,
       "gain_pct": 38.5
     },
     {
@@ -757,21 +759,21 @@
       "n": 332,
       "rmse_ifs": 2.89,
       "rmse_before": 3.18,
-      "rmse_after": 1.96,
+      "rmse_after": 1.97,
       "bias_before": -2.3,
-      "bias_after": -0.39,
-      "gain_pct": 38.4
+      "bias_after": -0.36,
+      "gain_pct": 38.2
     },
     {
-      "station_id": "IN_SXR",
-      "name": "Srinagar",
+      "station_id": "IN_DEL_SAF",
+      "name": "New Delhi (Safdarjung)",
       "n": 767,
-      "rmse_ifs": 3.51,
-      "rmse_before": 3.76,
-      "rmse_after": 2.33,
-      "bias_before": -2.91,
-      "bias_after": -1.08,
-      "gain_pct": 37.9
+      "rmse_ifs": 2.08,
+      "rmse_before": 2.08,
+      "rmse_after": 1.32,
+      "bias_before": -0.03,
+      "bias_after": -0.41,
+      "gain_pct": 36.7
     },
     {
       "station_id": "IN_DDN",
@@ -779,10 +781,10 @@
       "n": 643,
       "rmse_ifs": 2.63,
       "rmse_before": 2.41,
-      "rmse_after": 1.71,
+      "rmse_after": 1.72,
       "bias_before": -1.69,
-      "bias_after": 0.32,
-      "gain_pct": 28.9
+      "bias_after": 0.39,
+      "gain_pct": 28.8
     },
     {
       "station_id": "IN_AGR",
@@ -790,21 +792,10 @@
       "n": 767,
       "rmse_ifs": 1.98,
       "rmse_before": 1.86,
-      "rmse_after": 1.37,
+      "rmse_after": 1.38,
       "bias_before": -0.24,
-      "bias_after": -0.16,
-      "gain_pct": 26.4
-    },
-    {
-      "station_id": "IN_IXJ",
-      "name": "Jammu",
-      "n": 767,
-      "rmse_ifs": 2.43,
-      "rmse_before": 2.12,
-      "rmse_after": 1.65,
-      "bias_before": -1.17,
-      "bias_after": -0.17,
-      "gain_pct": 22.0
+      "bias_after": -0.19,
+      "gain_pct": 25.8
     },
     {
       "station_id": "IN_JDH",
@@ -812,10 +803,32 @@
       "n": 650,
       "rmse_ifs": 3.46,
       "rmse_before": 3.27,
-      "rmse_after": 2.57,
+      "rmse_after": 2.55,
       "bias_before": 1.7,
-      "bias_after": 0.47,
-      "gain_pct": 21.5
+      "bias_after": 0.34,
+      "gain_pct": 22.0
+    },
+    {
+      "station_id": "IN_IXJ",
+      "name": "Jammu",
+      "n": 767,
+      "rmse_ifs": 2.43,
+      "rmse_before": 2.12,
+      "rmse_after": 1.66,
+      "bias_before": -1.17,
+      "bias_after": -0.07,
+      "gain_pct": 21.6
+    },
+    {
+      "station_id": "IN_JAI",
+      "name": "Jaipur",
+      "n": 767,
+      "rmse_ifs": 1.45,
+      "rmse_before": 1.25,
+      "rmse_after": 1.07,
+      "bias_before": -0.7,
+      "bias_after": -0.04,
+      "gain_pct": 14.0
     },
     {
       "station_id": "IN_BMR",
@@ -823,21 +836,10 @@
       "n": 647,
       "rmse_ifs": 2.0,
       "rmse_before": 1.68,
-      "rmse_after": 1.43,
+      "rmse_after": 1.46,
       "bias_before": -0.79,
-      "bias_after": -0.2,
-      "gain_pct": 15.3
-    },
-    {
-      "station_id": "IN_CHD",
-      "name": "Chandigarh",
-      "n": 760,
-      "rmse_ifs": 1.88,
-      "rmse_before": 1.85,
-      "rmse_after": 1.6,
-      "bias_before": -0.24,
-      "bias_after": 0.22,
-      "gain_pct": 13.4
+      "bias_after": -0.31,
+      "gain_pct": 13.5
     },
     {
       "station_id": "IN_DHM",
@@ -845,10 +847,21 @@
       "n": 165,
       "rmse_ifs": 3.22,
       "rmse_before": 3.1,
-      "rmse_after": 2.72,
+      "rmse_after": 2.69,
       "bias_before": -1.31,
-      "bias_after": -0.03,
-      "gain_pct": 12.4
+      "bias_after": -0.04,
+      "gain_pct": 13.2
+    },
+    {
+      "station_id": "IN_CHD",
+      "name": "Chandigarh",
+      "n": 760,
+      "rmse_ifs": 1.88,
+      "rmse_before": 1.85,
+      "rmse_after": 1.62,
+      "bias_before": -0.24,
+      "bias_after": 0.32,
+      "gain_pct": 12.7
     },
     {
       "station_id": "IN_HSR",
@@ -858,19 +871,8 @@
       "rmse_before": 1.96,
       "rmse_after": 1.72,
       "bias_before": 0.94,
-      "bias_after": -0.15,
+      "bias_after": -0.35,
       "gain_pct": 12.2
-    },
-    {
-      "station_id": "IN_JAI",
-      "name": "Jaipur",
-      "n": 767,
-      "rmse_ifs": 1.45,
-      "rmse_before": 1.25,
-      "rmse_after": 1.1,
-      "bias_before": -0.7,
-      "bias_after": -0.09,
-      "gain_pct": 11.7
     },
     {
       "station_id": "IN_BKN",
@@ -878,10 +880,10 @@
       "n": 650,
       "rmse_ifs": 3.39,
       "rmse_before": 3.35,
-      "rmse_after": 2.99,
+      "rmse_after": 2.96,
       "bias_before": 0.65,
-      "bias_after": 0.07,
-      "gain_pct": 10.8
+      "bias_after": 0.17,
+      "gain_pct": 11.7
     },
     {
       "station_id": "IN_ASR",
@@ -889,21 +891,10 @@
       "n": 767,
       "rmse_ifs": 2.07,
       "rmse_before": 2.09,
-      "rmse_after": 1.95,
+      "rmse_after": 1.94,
       "bias_before": 0.32,
-      "bias_after": -0.49,
-      "gain_pct": 6.9
-    },
-    {
-      "station_id": "IN_BEK",
-      "name": "Bareilly",
-      "n": 650,
-      "rmse_ifs": 2.76,
-      "rmse_before": 2.34,
-      "rmse_after": 2.21,
-      "bias_before": 1.4,
-      "bias_after": 1.09,
-      "gain_pct": 5.7
+      "bias_after": -0.41,
+      "gain_pct": 7.3
     },
     {
       "station_id": "IN_PTA",
@@ -911,21 +902,21 @@
       "n": 620,
       "rmse_ifs": 1.81,
       "rmse_before": 1.59,
-      "rmse_after": 1.52,
+      "rmse_after": 1.5,
       "bias_before": 0.2,
-      "bias_after": 0.04,
-      "gain_pct": 4.4
+      "bias_after": 0.06,
+      "gain_pct": 5.6
     },
     {
-      "station_id": "IN_AMB",
-      "name": "Ambala",
+      "station_id": "IN_BEK",
+      "name": "Bareilly",
       "n": 650,
-      "rmse_ifs": 2.02,
-      "rmse_before": 1.79,
-      "rmse_after": 1.73,
-      "bias_before": -0.29,
-      "bias_after": 0.59,
-      "gain_pct": 3.3
+      "rmse_ifs": 2.76,
+      "rmse_before": 2.34,
+      "rmse_after": 2.25,
+      "bias_before": 1.4,
+      "bias_after": 1.13,
+      "gain_pct": 3.9
     },
     {
       "station_id": "IN_JSA",
@@ -933,10 +924,21 @@
       "n": 641,
       "rmse_ifs": 3.06,
       "rmse_before": 3.0,
-      "rmse_after": 2.93,
+      "rmse_after": 2.97,
       "bias_before": 0.24,
-      "bias_after": 0.14,
-      "gain_pct": 2.2
+      "bias_after": -0.03,
+      "gain_pct": 0.9
+    },
+    {
+      "station_id": "IN_AMB",
+      "name": "Ambala",
+      "n": 650,
+      "rmse_ifs": 2.02,
+      "rmse_before": 1.79,
+      "rmse_after": 1.77,
+      "bias_before": -0.29,
+      "bias_after": 0.67,
+      "gain_pct": 0.8
     },
     {
       "station_id": "IN_KOT",
@@ -944,10 +946,10 @@
       "n": 690,
       "rmse_ifs": 2.22,
       "rmse_before": 2.13,
-      "rmse_after": 2.15,
+      "rmse_after": 2.18,
       "bias_before": -0.16,
-      "bias_after": 0.18,
-      "gain_pct": -0.8
+      "bias_after": 0.14,
+      "gain_pct": -2.5
     }
   ]
 }

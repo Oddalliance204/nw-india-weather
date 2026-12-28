@@ -227,6 +227,42 @@ def score_live_ledger() -> dict[str, Any]:
                 for r in recent.itertuples(index=False)
             ]
 
+    # 3. Verify real-world rain/snow occurrence directly against METAR wxcodes (immune to ECMWF-proxy obs!)
+    if st_truth_path.exists():
+        stt_wx = pd.read_parquet(st_truth_path)
+        if "st_wxcodes" in stt_wx.columns:
+            stt_wx = stt_wx[stt_wx["st_wxcodes"].notna() & (stt_wx["st_wxcodes"].astype(str) != "")].copy()
+            if not stt_wx.empty:
+                stt_wx["valid_time_utc"] = pd.to_datetime(stt_wx["valid_time"], utc=True)
+                stt_wx["obs_wet"] = stt_wx["st_wxcodes"].astype(str).str.contains("RA|TS|DZ|SN|SH|GR", na=False).astype(int)
+                mw = fc.merge(stt_wx[["station_id", "valid_time_utc", "obs_wet"]], on=["station_id", "valid_time_utc"], how="inner")
+                mw = mw[mw["valid_time_utc"] > mw["init_time_utc"]]
+                if len(mw) >= 10:
+                    y_w = mw["obs_wet"].to_numpy()
+                    wx_res: dict[str, Any] = {"n_matched": int(len(mw)), "n_obs_wet": int(y_w.sum()), "by_model": {}}
+                    for mname, pcol in [
+                        ("ml_blend", "pred_precip_3h"),
+                        ("ecmwf_aifs", "ecmwf_aifs_precip_3h"),
+                        ("ecmwf_ifs", "ecmwf_ifs_precip_3h"),
+                        ("icon", "icon_precip_3h"),
+                        ("gfs", "gfs_precip_3h"),
+                        ("gem", "gem_precip_3h"),
+                    ]:
+                        if pcol in mw.columns and mw[pcol].notna().sum() >= 10:
+                            ok = mw[pcol].notna()
+                            yp = (mw.loc[ok, pcol].to_numpy() >= 0.2).astype(int)
+                            yt = y_w[ok]
+                            hits = int(((yt == 1) & (yp == 1)).sum())
+                            fa = int(((yt == 0) & (yp == 1)).sum())
+                            den = int(((yt == 1) | (yp == 1)).sum())
+                            wx_res["by_model"][mname] = {
+                                "csi": round(hits / den, 3) if den > 0 else 0.0,
+                                "false_alarms": fa,
+                                "hits": hits,
+                                "n": int(ok.sum()),
+                            }
+                    report["metar_wx_verification"] = wx_res
+
     out_path = DATA_DIR / "verification" / "live_ledger_report.json"
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     logger.info(

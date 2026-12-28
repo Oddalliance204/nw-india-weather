@@ -16,13 +16,14 @@ DEFAULT_HEADERS = {
 def get_json(
     url: str,
     params: dict[str, Any] | None = None,
-    timeout: float = 30.0,
-    max_retries: int = 4,
-    base_sleep: float = 1.5,
+    timeout: float = 45.0,
+    max_retries: int = 5,
+    base_sleep: float = 2.0,
 ) -> Any:
-    """GET JSON with exponential backoff on transient failures and HTTP 429."""
+    """GET JSON with exponential backoff on transient failures, TLS timeouts, and HTTP 429."""
     last_err: Exception | None = None
-    with httpx.Client(headers=DEFAULT_HEADERS, timeout=timeout, follow_redirects=True) as client:
+    client_timeout = httpx.Timeout(timeout, connect=20.0)
+    with httpx.Client(headers=DEFAULT_HEADERS, timeout=client_timeout, follow_redirects=True) as client:
         for attempt in range(max_retries):
             try:
                 resp = client.get(url, params=params)

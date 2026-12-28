@@ -19,6 +19,7 @@ ZIP_OUT = PROJECT_ROOT / "nwindweather-cloudflare.zip"
 
 def _adapt_html_for_static_hosting(html: str) -> str:
     """Rewrite API routes in index.html so it works seamlessly on both Cloudflare static assets & edge Worker."""
+    html = html.replace("\r\n", "\n")
     site_url = os.getenv("SITE_URL", "https://forecast.nw-mausam.workers.dev").rstrip("/")
     site_brand = os.getenv("SITE_BRAND", "NW India Weather")
     html = html.replace(
