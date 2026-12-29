@@ -494,6 +494,15 @@ def get_map_frames() -> dict[str, Any]:
     return {"frame_count": len(frames), "frames": frames}
 
 
+@app.get("/api/synoptic-wind-grid")
+def get_synoptic_wind_grid() -> Any:
+    """Serve compact Indian-Subcontinent synoptic wind grid (8°N-42°N, 52°E-97°E) for WD/monsoon flow."""
+    p = DATA_DIR / "live_forecasts" / "synoptic_wind_grid.json"
+    if not p.exists():
+        return {"points": [], "frames": [], "frame_count": 0}
+    return FileResponse(p, media_type="application/json", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/geo/india-states")
 def get_india_states_geojson() -> Any:
     """Serve official Survey-of-India state/UT boundaries (including complete J&K and Ladakh)."""

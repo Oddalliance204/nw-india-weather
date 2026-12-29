@@ -25,6 +25,7 @@ from nw_weather.ingest.forecasts_live import fetch_live_forecasts
 from nw_weather.ingest.imd_client import fetch_imd_snapshot
 from nw_weather.ingest.observations import fetch_observations
 from nw_weather.ingest.station_truth import refresh_recent_station_truth
+from nw_weather.ingest.synoptic_grid import fetch_subcontinent_wind_grid
 
 
 def _refresh_observations_incremental(days: int = 16) -> pd.DataFrame:
@@ -65,6 +66,10 @@ def main() -> None:
     logging.info("=== [4/6] Fetching live 5-model 7-day forecasts + upper-air WD diagnostics ===")
     surf, upper = fetch_live_forecasts(batch_size=5)
     logging.info("Live surface=%d rows, upper-air=%d rows", len(surf), len(upper))
+    try:
+        fetch_subcontinent_wind_grid()
+    except Exception as exc:
+        logging.warning("Synoptic wind grid fetch skipped: %s", exc)
 
     logging.info("=== [5/6] Running Phase 2A Station-Truth Calibrated ML + 30-day ledger scoring ===")
     f3h, daily = run_live_inference()

@@ -224,6 +224,10 @@
                 <button id="summaryModeBtn" onclick="toggleSummaryMode()" class="btn px-2 py-0.5 rounded text-[11px] font-medium shrink-0">
                   7-Day Total
                 </button>
+                <div class="inline-flex rounded overflow-hidden border" style="border-color: var(--border);" title="Switch map view between NW India and whole Indian Subcontinent">
+                  <button id="viewBtnNW" onclick="setMapViewScope('nw')" class="btn-solid px-2 py-0.5 text-[11px] font-medium border-0">NW</button>
+                  <button id="viewBtnSub" onclick="setMapViewScope('sub')" class="btn px-2 py-0.5 text-[11px] font-medium border-0">Subcontinent</button>
+                </div>
               </div>
             </div>
 
@@ -626,7 +630,7 @@
       map = L.map('map', {
         zoomControl: true,
         scrollWheelZoom: false,
-        minZoom: 4,
+        minZoom: 3,
         maxZoom: 10,
       }).setView([30.4, 75.5], 5);
       // Borderless physical topographic relief (Himalayas + Plains) + official Survey of India boundaries overlay
@@ -685,10 +689,28 @@
         })
         .catch(() => {});
 
+      // Load whole Indian-Subcontinent synoptic wind grid (Iran/Pakistan/India/Arabian Sea/BoB)
+      fetch('/api/synoptic-wind-grid')
+        .then(r => r.json())
+        .then(grid => {
+          if (grid && grid.points?.length && grid.frames?.length) {
+            synopticWindGrid = grid;
+            if (overviewData) {
+              resetWindParticles();
+              ensureWindAnimation();
+            }
+          }
+        })
+        .catch(() => {});
+
       const fitNW = () => {
         if (!map) return;
         map.invalidateSize({ animate: false });
-        map.fitBounds([[23.8, 68.6], [37.25, 81.1]], { padding: [10, 10], animate: false });
+        if (mapViewScope === 'sub') {
+          map.fitBounds([[7.5, 52.5], [41.5, 96.5]], { padding: [8, 8], animate: false });
+        } else {
+          map.fitBounds([[23.8, 68.6], [37.25, 81.1]], { padding: [10, 10], animate: false });
+        }
       };
       fitNW();
       setTimeout(fitNW, 180);
@@ -829,6 +851,36 @@
     let windPtsScreen = [];
     let currentFieldStations = [];
     let currentFrameIs3h = true;
+    let currentFrameUtc = null;
+    let synopticWindGrid = null;
+    let mapViewScope = 'nw';
+
+    function setMapViewScope(scope) {
+      mapViewScope = scope;
+      const bNw = document.getElementById('viewBtnNW');
+      const bSub = document.getElementById('viewBtnSub');
+      if (bNw) bNw.className = `${scope === 'nw' ? 'btn-solid' : 'btn'} px-2 py-0.5 text-[11px] font-medium border-0`;
+      if (bSub) bSub.className = `${scope === 'sub' ? 'btn-solid' : 'btn'} px-2 py-0.5 text-[11px] font-medium border-0`;
+      if (!map) return;
+      if (scope === 'sub') {
+        map.fitBounds([[7.5, 52.5], [41.5, 96.5]], { padding: [8, 8], animate: true });
+      } else {
+        map.fitBounds([[23.8, 68.6], [37.25, 81.1]], { padding: [10, 10], animate: true });
+      }
+    }
+
+    function getActiveSynopticFrame() {
+      if (!synopticWindGrid || !synopticWindGrid.frames?.length) return null;
+      const frames = synopticWindGrid.frames;
+      if (!currentFrameUtc) return frames[0];
+      const target = new Date(currentFrameUtc).getTime();
+      let best = frames[0], bestDiff = Infinity;
+      for (let i = 0; i < frames.length; i++) {
+        const diff = Math.abs(new Date(frames[i].valid_time_utc).getTime() - target);
+        if (diff < bestDiff) { bestDiff = diff; best = frames[i]; }
+      }
+      return best;
+    }
 
     function syncOverlayCanvases() {
       const mapEl = document.getElementById('map');
@@ -953,14 +1005,14 @@
       let su = 0, sv = 0, den = 0, minD2 = 1e12;
       for (let i = 0; i < ptsScreen.length; i++) {
         const dx = px - ptsScreen[i].x, dy = py - ptsScreen[i].y;
-        const d2 = dx * dx + dy * dy + 400;
+        const d2 = dx * dx + dy * dy + 625;
         if (d2 < minD2) minD2 = d2;
         const w = 1.0 / (d2 * 1.0);
         su += w * ptsScreen[i].u;
         sv += w * ptsScreen[i].v;
         den += w;
       }
-      if (den <= 0 || minD2 > 220 * 220) return null;
+      if (den <= 0 || minD2 > 360 * 360) return null;
       return [su / den, sv / den];
     }
 
@@ -970,21 +1022,40 @@
       const W = cv.width, H = cv.height;
       const ctx = cv.getContext('2d');
       ctx.clearRect(0, 0, W, H);
-      const count = W < 420 ? 170 : 280;
+      const count = W < 420 ? 210 : (mapViewScope === 'sub' ? 380 : 300);
       windParticles = Array.from({ length: count }, () => ({
         x: Math.random() * W,
         y: Math.random() * H,
         age: Math.floor(Math.random() * 65),
-        maxAge: 45 + Math.floor(Math.random() * 55),
+        maxAge: 50 + Math.floor(Math.random() * 55),
       }));
     }
 
     function rebuildWindScreenPoints() {
-      if (!map || !currentFieldStations.length) {
-        windPtsScreen = [];
+      if (!map) { windPtsScreen = []; return; }
+      const lvl = getWindLevel();
+      const cfg = WIND_LEVEL_CFG[lvl] || WIND_LEVEL_CFG['10m'];
+      const synFrame = getActiveSynopticFrame();
+      const synVecs = synFrame?.levels?.[lvl] || null;
+
+      if (synopticWindGrid?.points?.length && synVecs?.length) {
+        const out = [];
+        for (let i = 0; i < synopticWindGrid.points.length; i++) {
+          const v = synVecs[i];
+          if (!v) continue;
+          const [wsKmh, flowDeg] = v;
+          if ((wsKmh || 0) < 0.3) continue;
+          const [lat, lon] = synopticWindGrid.points[i];
+          const p = map.latLngToContainerPoint([lat, lon]);
+          const rad = (flowDeg - 90) * Math.PI / 180.0;
+          const spd = Math.max(cfg.minSpd, Math.min(cfg.driftMax, wsKmh));
+          out.push({ x: p.x, y: p.y, u: Math.cos(rad) * spd, v: Math.sin(rad) * spd });
+        }
+        windPtsScreen = out;
         return;
       }
-      const cfg = WIND_LEVEL_CFG[getWindLevel()] || WIND_LEVEL_CFG['10m'];
+
+      if (!currentFieldStations.length) { windPtsScreen = []; return; }
       windPtsScreen = currentFieldStations
         .filter(s => s.flowDeg !== null && s.flowDeg !== undefined && (s.wsKmh || 0) >= 0.3)
         .map(s => {
@@ -1105,6 +1176,7 @@
 
       const frame = (!mapSummaryMode && mapFrames.length) ? mapFrames[mapFrameIdx] : null;
       currentFrameIs3h = Boolean(frame);
+      currentFrameUtc = frame ? frame.valid_time_utc : (mapFrames[0]?.valid_time_utc || null);
       currentFieldStations = [];
       const lvlTag = windLvl === '10m' ? '' : ` · Wind: ${windCfg.short}`;
       document.getElementById('mapFrameLabel').textContent = frame
