@@ -35,10 +35,10 @@ def _adapt_html_for_static_hosting(html: str) -> str:
 
     # Map dynamic FastAPI endpoints to static JSON/GeoJSON snapshot paths
     replacements = [
-        ("fetch('/api/overview')", "fetch('/api/overview.json')"),
+        ("fetch('/api/overview')", "fetch('/api/overview.json?_=' + Date.now(), { cache: 'no-store' })"),
         ("fetch('/api/map-frames')", "fetch('/api/map-frames.json')"),
-        ("fetch(`/api/forecast/${stationId}`)", "fetch(`/api/forecast/${stationId}.json`)"),
-        ("fetch('/api/imd/major-cities')", "fetch('/api/imd/major-cities.json')"),
+        ("fetch(`/api/forecast/${stationId}`)", "fetch(`/api/forecast/${stationId}.json?_=` + Date.now(), { cache: 'no-store' })"),
+        ("fetch('/api/imd/major-cities')", "fetch('/api/imd/major-cities.json?_=' + Date.now(), { cache: 'no-store' })"),
         ("fetch('/api/verification')", "fetch('/api/verification.json')"),
         ("fetch('/api/live-ledger')", "fetch('/api/live-ledger.json')"),
         ("fetch('/api/station-calibration')", "fetch('/api/station-calibration.json')"),

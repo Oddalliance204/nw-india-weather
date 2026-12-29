@@ -793,7 +793,7 @@
           stampValidEl.textContent = `7-DAY TOTAL (${rainModelNames[rainModel].toUpperCase()})`;
           stampUtcEl.textContent = `${firstF.replace(' IST','')} → ${lastF}`;
         }
-        stampInitEl.textContent = `INIT: ${overviewData.init_time_ist} · PHASE 1C`;
+        stampInitEl.textContent = `INIT: ${overviewData.init_time_ist} · PHASE 2C`;
       }
 
       const list = overviewData.stations.filter(s => activeRegionFilter === 'all' || s.sub_region === activeRegionFilter);

@@ -37,27 +37,23 @@ function rhFromTTd(t, td) {
 }
 
 async function fetchLiveImdEdge(forceRefresh = false) {
-  const cache = caches.default;
-  const cacheKey = new Request("https://www.nwindweather.in/__edge_cache/imd_live_v1");
-
-  if (!forceRefresh) {
-    const cached = await cache.match(cacheKey);
-    if (cached) {
-      return cached.json();
-    }
-  }
-
+  // Never use caches.default (which got pinned to a 71h-old Dec 26 snapshot on Indian edge PoPs!).
+  // Always pull fresh live METAR directly with a 1-minute cache-buster (~120ms edge latency).
   const liveByStation = {};
   const nowIso = new Date().toISOString();
+  const minuteBucket = forceRefresh ? Date.now() : Math.floor(Date.now() / 60000);
 
   // 1. Live Indian Airport Synoptic METAR (IMD / AAI observatories)
   try {
     const ids = Object.keys(METAR_ICAO_MAP).join(",");
     const r = await fetch(
-      `https://aviationweather.gov/api/data/metar?ids=${ids}&format=json`,
+      `https://aviationweather.gov/api/data/metar?ids=${ids}&format=json&_=${minuteBucket}`,
       {
-        headers: { "User-Agent": "nwindweather.in/1.0 (NW India Weather AI)" },
-        cf: { cacheTtl: 0 },
+        headers: {
+          "User-Agent": "nwindweather.in/1.0 (NW India Weather AI)",
+          "Cache-Control": "no-cache",
+        },
+        cf: { cacheTtl: 0, cacheEverything: false },
       },
     );
     if (r.ok) {
@@ -84,8 +80,9 @@ async function fetchLiveImdEdge(forceRefresh = false) {
   // 2. Official IMD Mausam Portal fallback ONLY if VIDD Safdarjung METAR was unavailable
   if (!liveByStation["IN_DEL_SAF"]) {
     try {
-      const r2 = await fetch("https://mausam.imd.gov.in/", {
+      const r2 = await fetch(`https://mausam.imd.gov.in/?_=${minuteBucket}`, {
         headers: { "User-Agent": "Mozilla/5.0 (compatible; nwindweather.in/1.0)" },
+        cf: { cacheTtl: 0, cacheEverything: false },
       });
       if (r2.ok) {
         const html = await r2.text();
@@ -111,16 +108,7 @@ async function fetchLiveImdEdge(forceRefresh = false) {
     }
   }
 
-  const payload = { updated_at_utc: nowIso, stations: liveByStation };
-  if (Object.keys(liveByStation).length > 0) {
-    await cache.put(
-      cacheKey,
-      new Response(JSON.stringify(payload), {
-        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
-      }),
-    );
-  }
-  return payload;
+  return { updated_at_utc: nowIso, stations: liveByStation };
 }
 
 async function readAssetJson(env, assetPath) {
@@ -129,11 +117,13 @@ async function readAssetJson(env, assetPath) {
   return resp.json();
 }
 
-function jsonResponse(data, maxAge = 300) {
+function jsonResponse(data, maxAge = 0) {
+  const cc = maxAge <= 0 ? "no-store, no-cache, must-revalidate" : `public, max-age=${maxAge}`;
   return new Response(JSON.stringify(data), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": `public, max-age=${maxAge}`,
+      "Cache-Control": cc,
+      "CDN-Cache-Control": cc,
       "Access-Control-Allow-Origin": "*",
     },
   });
@@ -224,7 +214,7 @@ export default {
             Object.assign(st, patch);
           }
         }
-        return jsonResponse(ov, 60);
+        return jsonResponse(ov, 0);
       }
 
       // IMD Major Cities Board with live edge readings + live MAE recomputed
@@ -247,7 +237,7 @@ export default {
             }
           }
         }
-        return jsonResponse(board, 60);
+        return jsonResponse(board, 0);
       }
 
       // Single-station 7-day 3-hourly forecast with live IMD merged (handles both /api/forecast/ID and /api/forecast/ID.json)
@@ -262,7 +252,7 @@ export default {
         if (patch && patch.imd_current_temp_c != null) {
           data.imd = { ...(data.imd || {}), ...patch };
         }
-        return jsonResponse(data, 60);
+        return jsonResponse(data, 0);
       }
 
       // Side-by-side 2-city compare
