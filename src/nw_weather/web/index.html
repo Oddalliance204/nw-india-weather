@@ -223,9 +223,7 @@
             <!-- Isolated Map Canvas (traps Leaflet z-index so map NEVER covers header or detaches!) -->
             <div class="map-shell rounded border" style="border-color: var(--border);">
               <div id="map" class="h-[300px] sm:h-[380px] lg:h-[430px] w-full"></div>
-              <canvas id="rainFieldCanvas" class="pointer-events-none absolute top-0 left-0 z-[320]" style="display:block;"></canvas>
-              <canvas id="windFlowCanvas" class="pointer-events-none absolute top-0 left-0 z-[350]" style="display:block;"></canvas>
-              <div id="mapDatastamp" class="pointer-events-none sm:absolute sm:top-2.5 sm:right-2.5 z-[500] px-2.5 py-1.5 sm:rounded sm:text-right flex sm:block flex-wrap items-center justify-between gap-2 mono border-t sm:border shadow-none sm:shadow-sm" style="background: var(--surface); border-color: var(--border-strong); opacity: 0.96;">
+              <div id="mapDatastamp" class="pointer-events-none sm:absolute sm:top-2.5 sm:right-2.5 z-[1001] px-2.5 py-1.5 sm:rounded sm:text-right flex sm:block flex-wrap items-center justify-between gap-2 mono border-t sm:border shadow-none sm:shadow-sm" style="background: var(--surface); border-color: var(--border-strong); opacity: 0.96;">
                 <div id="stampValid" class="text-[11px] font-bold leading-tight">VALID: —</div>
                 <div id="stampUtc" class="text-[10px] leading-tight sm:mt-0.5" style="color: var(--ink-muted);">UTC: —</div>
                 <div id="stampInit" class="text-[9px] leading-tight sm:mt-0.5 sm:pt-0.5 sm:border-t" style="border-color: var(--border); color: var(--ink-muted);">INIT: —</div>
@@ -629,6 +627,26 @@
         attribution: 'Terrain &copy; Esri · Official India State Boundaries',
         maxZoom: 12,
       }).addTo(map);
+      // Dedicated Leaflet panes inside mapPane so layering is exact:
+      // tile (200) < rainField (320) < state borders (400) < windFlow (460) < markers/arrows (600) < tooltips (650)
+      const rainPane = map.createPane('rainFieldPane');
+      rainPane.style.zIndex = 320;
+      rainPane.style.pointerEvents = 'none';
+      const rainCv = document.createElement('canvas');
+      rainCv.id = 'rainFieldCanvas';
+      rainCv.style.position = 'absolute';
+      rainCv.style.pointerEvents = 'none';
+      rainPane.appendChild(rainCv);
+
+      const windPane = map.createPane('windFlowPane');
+      windPane.style.zIndex = 460;
+      windPane.style.pointerEvents = 'none';
+      const windCv = document.createElement('canvas');
+      windCv.id = 'windFlowCanvas';
+      windCv.style.position = 'absolute';
+      windCv.style.pointerEvents = 'none';
+      windPane.appendChild(windCv);
+
       rainLayer = L.layerGroup().addTo(map);
       windLayer = L.layerGroup().addTo(map);
       markersLayer = L.layerGroup().addTo(map);
@@ -783,12 +801,14 @@
 
     function syncOverlayCanvases() {
       const mapEl = document.getElementById('map');
-      if (!mapEl) return;
+      if (!mapEl || !map) return;
       const w = mapEl.clientWidth;
       const h = mapEl.clientHeight;
+      const topLeft = map.containerPointToLayerPoint([0, 0]);
       ['rainFieldCanvas', 'windFlowCanvas'].forEach(id => {
         const cv = document.getElementById(id);
         if (!cv) return;
+        L.DomUtil.setPosition(cv, topLeft);
         if (cv.width !== w || cv.height !== h) {
           cv.width = w;
           cv.height = h;
@@ -827,13 +847,13 @@
 
     function idwRainColor(val, is3h) {
       // Returns [r, g, b, alpha] for smooth radar-style rain coverage
-      const scale = is3h ? val : (val / 10.0);
+      const scale = is3h ? val : (val / 8.0);
       if (scale < 0.08) return [0, 0, 0, 0];
-      if (scale < 0.4)  return [96, 165, 250, Math.round(55 + (scale - 0.08) / 0.32 * 55)];   // Sky Blue
-      if (scale < 1.2)  return [37, 99, 235, Math.round(110 + (scale - 0.4) / 0.8 * 45)];     // Cobalt Blue
-      if (scale < 3.0)  return [79, 70, 229, Math.round(145 + (scale - 1.2) / 1.8 * 35)];     // Indigo
-      if (scale < 6.0)  return [124, 58, 237, Math.round(170 + (scale - 3.0) / 3.0 * 30)];    // Deep Violet
-      return [192, 38, 211, 205];                                                              // Heavy WD Magenta
+      if (scale < 0.4)  return [96, 165, 250, Math.round(95 + (scale - 0.08) / 0.32 * 55)];   // Sky Blue
+      if (scale < 1.2)  return [37, 99, 235, Math.round(145 + (scale - 0.4) / 0.8 * 45)];    // Cobalt Blue
+      if (scale < 3.0)  return [79, 70, 229, Math.round(180 + (scale - 1.2) / 1.8 * 30)];    // Indigo
+      if (scale < 6.0)  return [124, 58, 237, Math.round(205 + (scale - 3.0) / 3.0 * 25)];   // Deep Violet
+      return [192, 38, 211, 232];                                                             // Heavy WD Magenta
     }
 
     function drawRainFieldCanvas() {
@@ -934,11 +954,11 @@
         return;
       }
       windPtsScreen = currentFieldStations
-        .filter(s => s.flowDeg !== null && s.flowDeg !== undefined && (s.wsKmh || 0) >= 0.5)
+        .filter(s => s.flowDeg !== null && s.flowDeg !== undefined && (s.wsKmh || 0) >= 0.3)
         .map(s => {
           const p = map.latLngToContainerPoint([s.lat, s.lon]);
           const rad = ((s.flowDeg || 0) - 90) * Math.PI / 180.0; // compass flow deg -> canvas x/y
-          const spd = Math.max(2.0, Math.min(35.0, s.wsKmh || 0));
+          const spd = Math.max(3.5, Math.min(35.0, s.wsKmh || 0));
           return { x: p.x, y: p.y, u: Math.cos(rad) * spd, v: Math.sin(rad) * spd };
         });
     }
@@ -978,12 +998,12 @@
         // Fade previous particle trails cleanly (transparent fade using destination-out!)
         ctx.save();
         ctx.globalCompositeOperation = 'destination-out';
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.055)';
         ctx.fillRect(0, 0, W, H);
         ctx.restore();
 
         const dark = isDark();
-        ctx.lineWidth = 1.45;
+        ctx.lineWidth = 1.8;
         ctx.lineCap = 'round';
         for (let i = 0; i < windParticles.length; i++) {
           const pt = windParticles[i];
@@ -991,7 +1011,7 @@
             pt.x = Math.random() * W;
             pt.y = Math.random() * H;
             pt.age = 0;
-            pt.maxAge = 45 + Math.floor(Math.random() * 55);
+            pt.maxAge = 50 + Math.floor(Math.random() * 55);
           }
           const uv = sampleWindUV(pt.x, pt.y, ptsScreen);
           if (!uv) {
@@ -1000,15 +1020,15 @@
           }
           const [u, v] = uv;
           const spd = Math.hypot(u, v);
-          const scale = 0.085;
+          const scale = 0.14;
           const nx = pt.x + u * scale;
           const ny = pt.y + v * scale;
 
           let stroke;
-          if (spd >= 24) stroke = dark ? 'rgba(248,113,113,0.92)' : 'rgba(220,38,38,0.88)';
-          else if (spd >= 16) stroke = dark ? 'rgba(251,191,36,0.90)' : 'rgba(217,119,6,0.86)';
-          else if (spd >= 9) stroke = dark ? 'rgba(45,212,191,0.88)' : 'rgba(13,148,136,0.84)';
-          else stroke = dark ? 'rgba(52,211,153,0.80)' : 'rgba(5,150,105,0.78)';
+          if (spd >= 24) stroke = dark ? 'rgba(248,113,113,0.96)' : 'rgba(220,38,38,0.92)';
+          else if (spd >= 16) stroke = dark ? 'rgba(251,191,36,0.94)' : 'rgba(217,119,6,0.90)';
+          else if (spd >= 9) stroke = dark ? 'rgba(45,212,191,0.92)' : 'rgba(13,148,136,0.88)';
+          else stroke = dark ? 'rgba(52,211,153,0.88)' : 'rgba(5,150,105,0.84)';
 
           ctx.strokeStyle = stroke;
           ctx.beginPath();
@@ -1198,7 +1218,7 @@
         dot.addTo(markersLayer);
       });
 
-      // Render smooth IDW rain coverage field & start/update animated Windy-style wind particles
+      // Wait a hair so Leaflet finishes centering/sizing mapPane before drawing overlays
       drawRainFieldCanvas();
       ensureWindAnimation();
 
