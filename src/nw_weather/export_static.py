@@ -43,20 +43,11 @@ def _adapt_html_for_static_hosting(html: str) -> str:
         ("fetch('/api/live-ledger')", "fetch('/api/live-ledger.json')"),
         ("fetch('/api/station-calibration')", "fetch('/api/station-calibration.json')"),
         ("fetch('/api/geo/india-states')", "fetch('/api/geo/india-states.geojson')"),
-        # Client-side 2-city compare using static per-station JSONs
+        # Keep POST /api/refresh-imd & /api/refresh-all hitting Cloudflare Edge worker.js live!
         (
             "const resp = await fetch(`/api/compare?a=${a}&b=${b}`);\n      const data = await resp.json();",
             "const [ra, rb] = await Promise.all([fetch(`/api/forecast/${a}.json`), fetch(`/api/forecast/${b}.json`)]);\n"
             "      const data = { station_a: await ra.json(), station_b: await rb.json() };",
-        ),
-        # Static-safe refresh buttons (re-fetches latest published snapshot cleanly without POST 405)
-        (
-            "await fetch('/api/refresh-imd', { method: 'POST' });",
-            "await fetch('/api/imd/major-cities.json?t=' + Date.now());",
-        ),
-        (
-            "await fetch('/api/refresh-all', { method: 'POST' });",
-            "await fetch('/api/overview.json?t=' + Date.now());",
         ),
     ]
     for old, new in replacements:

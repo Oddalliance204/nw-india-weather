@@ -55,7 +55,10 @@ async function fetchLiveImdEdge(forceRefresh = false) {
     const ids = Object.keys(METAR_ICAO_MAP).join(",");
     const r = await fetch(
       `https://aviationweather.gov/api/data/metar?ids=${ids}&format=json`,
-      { headers: { "User-Agent": "nwindweather.in/1.0 (NW India Weather AI)" } },
+      {
+        headers: { "User-Agent": "nwindweather.in/1.0 (NW India Weather AI)" },
+        cf: { cacheTtl: 0 },
+      },
     );
     if (r.ok) {
       const recs = await r.json();
@@ -113,7 +116,7 @@ async function fetchLiveImdEdge(forceRefresh = false) {
     await cache.put(
       cacheKey,
       new Response(JSON.stringify(payload), {
-        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=900" },
+        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
       }),
     );
   }
@@ -221,7 +224,7 @@ export default {
             Object.assign(st, patch);
           }
         }
-        return jsonResponse(ov, 180);
+        return jsonResponse(ov, 60);
       }
 
       // IMD Major Cities Board with live edge readings + live MAE recomputed
@@ -244,7 +247,7 @@ export default {
             }
           }
         }
-        return jsonResponse(board, 180);
+        return jsonResponse(board, 60);
       }
 
       // Single-station 7-day 3-hourly forecast with live IMD merged (handles both /api/forecast/ID and /api/forecast/ID.json)
@@ -259,7 +262,7 @@ export default {
         if (patch && patch.imd_current_temp_c != null) {
           data.imd = { ...(data.imd || {}), ...patch };
         }
-        return jsonResponse(data, 180);
+        return jsonResponse(data, 60);
       }
 
       // Side-by-side 2-city compare

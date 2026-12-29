@@ -519,6 +519,16 @@
 
     const fmt = (v, d = 1, suffix = '') => (v === null || v === undefined || Number.isNaN(v)) ? '—' : `${Number(v).toFixed(d)}${suffix}`;
 
+    function fmtIstObs(iso) {
+      if (!iso) return 'Cached';
+      const dt = new Date(iso);
+      if (Number.isNaN(dt.getTime())) return 'Cached';
+      const t = dt.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false });
+      const ageMin = Math.round((Date.now() - dt.getTime()) / 60000);
+      const ago = ageMin < 2 ? 'just now' : (ageMin < 120 ? `${ageMin}m ago` : `${Math.round(ageMin / 60)}h ago`);
+      return `${t} IST · ${ago}`;
+    }
+
     function isDark() {
       return document.documentElement.classList.contains('ink-dark');
     }
@@ -1099,12 +1109,12 @@
         wdBadge.textContent = 'Light / Dry WD Fringe';
       }
 
-      const imdObsShort = imd.imd_obs_time ? String(imd.imd_obs_time).slice(11, 16) + ' UTC' : 'Cached';
+      const imdObsShort = imd.imd_current_temp_c != null ? fmtIstObs(imd.imd_obs_time) : 'No live feed';
       document.getElementById('cityKpis').innerHTML = `
         <div class="panel-subtle rounded p-3">
-          <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--ink-muted);">IMD Live Temp</div>
+          <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--ink-muted);">Live Station Temp</div>
           <div class="text-2xl font-bold mono mt-0.5">${fmt(imd.imd_current_temp_c, 1, '°C')}</div>
-          <div class="text-[11px] mt-0.5" style="color: var(--ink-muted);">RH ${fmt(imd.imd_current_rh_pct, 0, '%')} · ${imd.imd_source || 'IMD'} (${imdObsShort})</div>
+          <div class="text-[11px] mt-0.5" style="color: var(--ink-muted);">RH ${fmt(imd.imd_current_rh_pct, 0, '%')} · ${imdObsShort}</div>
         </div>
         <div class="panel-subtle rounded p-3">
           <div class="text-[11px] uppercase tracking-wider font-medium" style="color: var(--ink-muted);">ML Today Min / Max</div>
@@ -1359,7 +1369,7 @@
             <td class="py-2.5 px-3 mono text-xs" style="color: var(--ink-muted);">${fmt(c.ecmwf_ifs_t2m, 1)}° / ${fmt(c.gfs_t2m, 1)}°</td>
             <td class="py-2.5 px-3 mono text-xs">${fmt(c.imd_current_rh_pct, 0, '%')} · ${fmt(c.imd_current_wind_kmh, 1, ' km/h')}</td>
             <td class="py-2.5 px-3 mono text-xs font-medium">${fmt(c.t2m_min_c, 1)}° / ${fmt(c.t2m_max_c, 1)}°C</td>
-            <td class="py-2.5 px-3 text-xs" style="color: var(--ink-muted);">${c.imd_source || '—'} · ${c.imd_obs_time ? String(c.imd_obs_time).slice(11, 16) + 'Z' : ''}</td>
+            <td class="py-2.5 px-3 text-xs" style="color: var(--ink-muted);">${c.imd_current_temp_c != null ? `${c.imd_source || 'METAR'} · ${fmtIstObs(c.imd_obs_time)}` : 'No public METAR feed'}</td>
           </tr>`;
       }).join('');
     }
@@ -1438,12 +1448,15 @@
     async function refreshIMD() {
       const btn = document.getElementById('refreshImdBtn');
       btn.textContent = '↻ Polling...';
+      btn.disabled = true;
       try {
         await fetch('/api/refresh-imd', { method: 'POST' });
         await loadOverview();
+        if (currentStationId) await selectStation(currentStationId);
         if (!document.getElementById('panel-imd').classList.contains('hidden')) await loadImdBoard();
       } finally {
-        btn.textContent = '↻ Refresh IMD';
+        btn.textContent = '↻ IMD';
+        btn.disabled = false;
       }
     }
 
