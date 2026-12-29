@@ -50,7 +50,9 @@ def _run_refresh_cycle(include_obs: bool = True) -> None:
         logger.exception("Cloud Run refresh cycle failed: %s", exc)
 
 
-def _background_loop() -> None:
+def _background_loop(run_immediately: bool = False) -> None:
+    if run_immediately:
+        _run_refresh_cycle(include_obs=False)
     while True:
         time.sleep(REFRESH_INTERVAL_SECONDS)
         _run_refresh_cycle(include_obs=True)
@@ -66,17 +68,20 @@ def main() -> None:
         age_h = (datetime.now(timezone.utc).timestamp() - pred_path.stat().st_mtime) / 3600.0
         need_initial = age_h >= 6.0
 
+    # NEVER block uvicorn startup with a 60s fetch! Start serving immediately from baked/ledger
+    # snapshot while refreshing live models + synoptic grid in the background thread.
     if need_initial:
-        logger.info("No fresh forecast snapshot found on boot; running initial live cycle...")
-        _run_refresh_cycle(include_obs=False)
+        logger.info("No fresh forecast snapshot found on boot; starting background refresh immediately...")
     elif not (DATA_DIR / "live_forecasts" / "synoptic_wind_grid.json").exists():
-        try:
-            logger.info("Fetching initial Indian-Subcontinent synoptic wind grid...")
-            fetch_subcontinent_wind_grid()
-        except Exception as exc:
-            logger.warning("Initial synoptic wind grid fetch skipped: %s", exc)
+        def _init_grid() -> None:
+            try:
+                logger.info("Fetching initial Indian-Subcontinent synoptic wind grid in background...")
+                fetch_subcontinent_wind_grid()
+            except Exception as exc:
+                logger.warning("Initial synoptic wind grid fetch skipped: %s", exc)
+        threading.Thread(target=_init_grid, daemon=True).start()
 
-    t = threading.Thread(target=_background_loop, daemon=True)
+    t = threading.Thread(target=_background_loop, kwargs={"run_immediately": need_initial}, daemon=True)
     t.start()
 
     port = int(os.getenv("PORT", "8080"))

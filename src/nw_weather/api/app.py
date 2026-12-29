@@ -13,7 +13,8 @@ import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 
 from nw_weather.config import DATA_DIR, load_stations_df
 from nw_weather.inference.predict_7d import run_live_inference
@@ -27,12 +28,28 @@ app = FastAPI(
     version="0.2.0",
 )
 
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Lightweight in-memory mtime caches (avoid re-reading 1.25 MB parquets on every refresh)
+_PARQUET_CACHE: dict[str, tuple[float, pd.DataFrame]] = {}
+_MAP_FRAMES_CACHE: dict[str, Any] = {"key": None, "payload": None}
+
+
+def _read_parquet_cached(path: Path) -> pd.DataFrame:
+    mtime = path.stat().st_mtime
+    key = str(path)
+    hit = _PARQUET_CACHE.get(key)
+    if hit is not None and hit[0] == mtime:
+        return hit[1]
+    df = pd.read_parquet(path)
+    _PARQUET_CACHE[key] = (mtime, df)
+    return df
 
 
 def _clean_val(v: Any) -> Any:
@@ -60,15 +77,37 @@ def _df_to_records(df: pd.DataFrame) -> list[dict[str, Any]]:
 def _load_forecast_3h() -> pd.DataFrame:
     p = DATA_DIR / "predictions" / "forecast_7d_latest.parquet"
     if not p.exists():
+        # Fast cold-start fallback: serve newest archived ledger run while background cycle refreshes
+        ledger_dir = DATA_DIR / "predictions" / "ledger"
+        snaps = sorted(ledger_dir.glob("pred_*.parquet")) if ledger_dir.exists() else []
+        if snaps:
+            return _read_parquet_cached(snaps[-1])
         raise HTTPException(status_code=503, detail="Live 7-day forecast has not been generated yet.")
-    return pd.read_parquet(p)
+    return _read_parquet_cached(p)
 
 
 def _load_daily() -> pd.DataFrame:
     p = DATA_DIR / "predictions" / "daily_summary_latest.parquet"
     if not p.exists():
-        raise HTTPException(status_code=503, detail="Daily forecast summary has not been generated yet.")
-    return pd.read_parquet(p)
+        f3h = _load_forecast_3h()
+        # Derive lightweight daily summary from archived ledger snapshot during cold start
+        f3h = f3h.copy()
+        if "ist_date" not in f3h.columns:
+            vt = pd.to_datetime(f3h["valid_time_utc"], utc=True) + pd.Timedelta(hours=5, minutes=30)
+            f3h["ist_date"] = vt.dt.strftime("%Y-%m-%d")
+        agg_kwargs: dict[str, Any] = {
+            "t2m_min_c": ("pred_t2m_mean", "min"),
+            "t2m_max_c": ("pred_t2m_mean", "max"),
+            "precip_24h_mm": ("pred_precip_3h", "sum"),
+            "pop_max_pct": ("pred_pop_3h", lambda s: float(np.nanmax(s) * 100.0) if len(s) else 0.0),
+            "ws10m_max_ms": ("pred_ws10m_mean", "max"),
+            "t2m_clim_min_c": ("t2m_clim_mean", "min") if "t2m_clim_mean" in f3h.columns else ("pred_t2m_mean", lambda s: np.nan),
+            "t2m_clim_max_c": ("t2m_clim_mean", "max") if "t2m_clim_mean" in f3h.columns else ("pred_t2m_mean", lambda s: np.nan),
+            "z500_min_m": ("z500", "min") if "z500" in f3h.columns else ("pred_t2m_mean", lambda s: np.nan),
+            "snow_24h_cm": ("pred_snow_cm", "sum") if "pred_snow_cm" in f3h.columns else ("pred_precip_3h", lambda s: 0.0),
+        }
+        return f3h.groupby(["station_id", "ist_date"], as_index=False).agg(**agg_kwargs)
+    return _read_parquet_cached(p)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -436,6 +475,11 @@ def _deg_to_cardinal(deg: float | None) -> str:
 @app.get("/api/map-frames")
 def get_map_frames() -> dict[str, Any]:
     """Return 56 3-hourly meteorological map frames (rain, wind speed/direction, temp, PoP) for all 25 stations."""
+    p = DATA_DIR / "predictions" / "forecast_7d_latest.parquet"
+    cache_key = p.stat().st_mtime if p.exists() else None
+    if cache_key is not None and _MAP_FRAMES_CACHE["key"] == cache_key and _MAP_FRAMES_CACHE["payload"] is not None:
+        return _MAP_FRAMES_CACHE["payload"]
+
     f3h = _load_forecast_3h().copy()
     f3h["valid_time_utc"] = pd.to_datetime(f3h["valid_time_utc"], utc=True)
     f3h = f3h.sort_values(["valid_time_utc", "station_id"])
@@ -491,7 +535,11 @@ def get_map_frames() -> dict[str, Any]:
             }
         )
 
-    return {"frame_count": len(frames), "frames": frames}
+    payload = {"frame_count": len(frames), "frames": frames}
+    if cache_key is not None:
+        _MAP_FRAMES_CACHE["key"] = cache_key
+        _MAP_FRAMES_CACHE["payload"] = payload
+    return payload
 
 
 @app.get("/api/synoptic-wind-grid")
@@ -500,7 +548,7 @@ def get_synoptic_wind_grid() -> Any:
     p = DATA_DIR / "live_forecasts" / "synoptic_wind_grid.json"
     if not p.exists():
         return {"points": [], "frames": [], "frame_count": 0}
-    return FileResponse(p, media_type="application/json", headers={"Cache-Control": "no-store"})
+    return FileResponse(p, media_type="application/json", headers={"Cache-Control": "public, max-age=1800"})
 
 
 @app.get("/api/geo/india-states")
@@ -509,7 +557,7 @@ def get_india_states_geojson() -> Any:
     p = DATA_DIR / "static" / "india_states.geojson"
     if not p.exists():
         raise HTTPException(status_code=404, detail="India states GeoJSON not found.")
-    return FileResponse(p, media_type="application/geo+json", headers={"Cache-Control": "public, max-age=86400"})
+    return FileResponse(p, media_type="application/geo+json", headers={"Cache-Control": "public, max-age=604800, immutable"})
 
 
 @app.get("/api/live-ledger")
