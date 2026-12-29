@@ -1,9 +1,9 @@
-"""Fetch lightweight synoptic wind grid covering the entire Indian Subcontinent + WD/Monsoon basins.
+"""Fetch synoptic wind + 500 hPa geopotential height grid over the entire Indian Subcontinent.
 
-Domain: 8°N–42°N, 52°E–97°E (Iran, Afghanistan, Pakistan, India, Arabian Sea, Bay of Bengal, Tibet).
-Resolution: 8x10 = 80 points (~5° spacing), 4 HTTP calls to Open-Meteo GFS, 5 altitude levels:
-  10m Surface, 850 hPa (~1.5 km), 700 hPa (~3 km), 500 hPa (~5.5 km WD), 300 hPa (~9 km Jet).
-Stored compactly in data/live_forecasts/synoptic_wind_grid.json for Windy-style streamline flow.
+Domain: 8°N–42°N, 50°E–97.5°E (Iran, Afghanistan, Pakistan, India, Arabian Sea, Bay of Bengal, Tibet).
+Resolution: 10x12 = 120 rectilinear points (~3.5°–4.5° spacing, denser along the WD corridor 24°N–38.5°N).
+Stores exact lats/lons arrays for O(1) bilinear vector interpolation + RK2 streamline integration
+plus 500 hPa geopotential height (z500) for animated WD trough isohypses.
 """
 
 from __future__ import annotations
@@ -23,8 +23,9 @@ from nw_weather.ingest.http_utils import get_json
 
 logger = logging.getLogger(__name__)
 
-GRID_LATS = [8, 13, 18, 23, 28, 33, 38, 42]
-GRID_LONS = [52, 57, 62, 67, 72, 77, 82, 87, 92, 97]
+# Rectilinear grid (denser across the Western Disturbance corridor 24N-38.5N, 63.5E-84E)
+GRID_LATS = [8.0, 12.0, 16.0, 20.0, 24.0, 28.0, 31.5, 35.0, 38.5, 42.0]
+GRID_LONS = [50.0, 54.5, 59.0, 63.5, 68.0, 72.0, 76.0, 80.0, 84.0, 88.5, 93.0, 97.5]
 
 WIND_LEVELS = [
     ("10m", "wind_speed_10m", "wind_direction_10m"),
@@ -40,12 +41,12 @@ SYNOPTIC_GRID_PATH = DATA_DIR / "live_forecasts" / "synoptic_wind_grid.json"
 
 
 def fetch_subcontinent_wind_grid(batch_size: int = 20) -> Path:
-    """Fetch 7-day 3-hourly multi-level winds over the whole Indian subcontinent & save compact JSON."""
+    """Fetch 7-day 3-hourly multi-level winds + z500 over the whole Indian subcontinent."""
     ensure_dirs()
     cfg = load_models_config()
     url = cfg["endpoints"]["open_meteo_forecast"]
 
-    coords: list[tuple[float, float]] = [(float(lat), float(lon)) for lat in GRID_LATS for lon in GRID_LONS]
+    coords: list[tuple[float, float]] = [(lat, lon) for lat in GRID_LATS for lon in GRID_LONS]
     n_pts = len(coords)
 
     now_utc = datetime.now(timezone.utc)
@@ -70,7 +71,7 @@ def fetch_subcontinent_wind_grid(batch_size: int = 20) -> Path:
         if len(items) != len(batch):
             raise RuntimeError(f"Expected {len(batch)} grid items, got {len(items)}")
         raw_items.extend(items)
-        time.sleep(0.25)
+        time.sleep(0.2)
 
     times = pd.to_datetime(raw_items[0]["hourly"]["time"], utc=True)
     mask_3h = (times.hour % 3 == 0) & (times >= init_utc) & (times <= init_utc + pd.Timedelta(days=8))
@@ -88,23 +89,40 @@ def fetch_subcontinent_wind_grid(batch_size: int = 20) -> Path:
                 if ws_v is None or wd_v is None:
                     vec_list.append(None)
                 else:
-                    ws_kmh = round(float(ws_v) * 3.6, 1)
-                    flow_deg = int(round((float(wd_v) + 180.0) % 360.0)) % 360
-                    vec_list.append([ws_kmh, flow_deg])
+                    # Meteorological FROM deg -> vector flow components (u=eastward, v=northward) in km/h
+                    ws_kmh = float(ws_v) * 3.6
+                    from_rad = np.radians(float(wd_v))
+                    u_kmh = round(-ws_kmh * np.sin(from_rad), 1)
+                    v_kmh = round(-ws_kmh * np.cos(from_rad), 1)
+                    vec_list.append([u_kmh, v_kmh])
             levels_out[lvl_key] = vec_list
-        frames.append({"valid_time_utc": t_iso, "levels": levels_out})
+
+        z500_list: list[int | None] = []
+        for item in raw_items:
+            zv = item["hourly"].get("geopotential_height_500hPa", [None])[ti]
+            z500_list.append(int(round(float(zv))) if zv is not None else None)
+
+        frames.append({"valid_time_utc": t_iso, "levels": levels_out, "z500": z500_list})
 
     payload_out = {
+        "version": 2,
         "init_time_utc": init_utc.isoformat(),
-        "source": "NOAA GFS Global 0.25° (subcontinent synoptic grid)",
-        "domain": {"lat_min": min(GRID_LATS), "lat_max": max(GRID_LATS), "lon_min": min(GRID_LONS), "lon_max": max(GRID_LONS)},
+        "source": "NOAA GFS Global 0.25° (subcontinent synoptic u/v + z500 grid)",
+        "domain": {
+            "lat_min": min(GRID_LATS),
+            "lat_max": max(GRID_LATS),
+            "lon_min": min(GRID_LONS),
+            "lon_max": max(GRID_LONS),
+        },
+        "lats": GRID_LATS,
+        "lons": GRID_LONS,
         "points": [[lat, lon] for lat, lon in coords],
         "frame_count": len(frames),
         "frames": frames,
     }
     SYNOPTIC_GRID_PATH.write_text(json.dumps(payload_out, separators=(",", ":")), encoding="utf-8")
     size_kb = SYNOPTIC_GRID_PATH.stat().st_size / 1024.0
-    logger.info("Saved subcontinent wind grid: %d pts x %d frames x 5 levels (%.1f KB)", n_pts, len(frames), size_kb)
+    logger.info("Saved v2 synoptic grid: %dx%d=%d pts x %d frames x 5 levels + z500 (%.1f KB)", len(GRID_LATS), len(GRID_LONS), n_pts, len(frames), size_kb)
     return SYNOPTIC_GRID_PATH
 
 

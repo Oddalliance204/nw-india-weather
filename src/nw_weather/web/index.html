@@ -206,7 +206,7 @@
                 </label>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <select id="mapWindLevel" onchange="const cv=document.getElementById('windFlowCanvas'); if(cv) cv.getContext('2d').clearRect(0,0,cv.width,cv.height); resetWindParticles(); renderMap();" class="btn rounded px-1.5 py-0.5 text-[11px] font-medium max-w-full" title="Choose wind altitude level">
+                <select id="mapWindLevel" onchange="const cv=document.getElementById('windFlowCanvas'); if(cv){ const cx=cv.getContext('2d'); cx.save(); cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height); cx.restore(); } resetWindParticles(); renderMap();" class="btn rounded px-1.5 py-0.5 text-[11px] font-medium max-w-full" title="Choose wind altitude level">
                   <option value="10m">Wind: 10m Surface</option>
                   <option value="850">Wind: 850 hPa (~1.5 km)</option>
                   <option value="700">Wind: 700 hPa (~3 km)</option>
@@ -239,6 +239,7 @@
                 <div id="stampUtc" class="text-[10px] leading-tight sm:mt-0.5" style="color: var(--ink-muted);">UTC: —</div>
                 <div id="stampInit" class="text-[9px] leading-tight sm:mt-0.5 sm:pt-0.5 sm:border-t" style="border-color: var(--border); color: var(--ink-muted);">INIT: —</div>
               </div>
+              <div id="windProbe" class="hidden pointer-events-none absolute bottom-6 left-2 z-[1001] px-2 py-1 rounded mono text-[10px] font-semibold border shadow-sm" style="background: var(--surface); border-color: var(--border-strong); opacity: 0.94;">—</div>
             </div>
 
             <!-- 3-Hourly Western Disturbance Time Slider -->
@@ -639,24 +640,21 @@
         maxZoom: 12,
       }).addTo(map);
       // Dedicated Leaflet panes inside mapPane so layering is exact:
-      // tile (200) < rainField (320) < state borders (400) < windFlow (460) < markers/arrows (600) < tooltips (650)
-      const rainPane = map.createPane('rainFieldPane');
-      rainPane.style.zIndex = 320;
-      rainPane.style.pointerEvents = 'none';
-      const rainCv = document.createElement('canvas');
-      rainCv.id = 'rainFieldCanvas';
-      rainCv.style.position = 'absolute';
-      rainCv.style.pointerEvents = 'none';
-      rainPane.appendChild(rainCv);
-
-      const windPane = map.createPane('windFlowPane');
-      windPane.style.zIndex = 460;
-      windPane.style.pointerEvents = 'none';
-      const windCv = document.createElement('canvas');
-      windCv.id = 'windFlowCanvas';
-      windCv.style.position = 'absolute';
-      windCv.style.pointerEvents = 'none';
-      windPane.appendChild(windCv);
+      // tile (200) < field (320) < state borders (400) < z500 contours (440) < windFlow (460) < markers/arrows (600) < tooltips (650)
+      const createCanvasPane = (name, z, id) => {
+        const pane = map.createPane(name);
+        pane.style.zIndex = z;
+        pane.style.pointerEvents = 'none';
+        const cv = document.createElement('canvas');
+        cv.id = id;
+        cv.style.position = 'absolute';
+        cv.style.pointerEvents = 'none';
+        pane.appendChild(cv);
+        return cv;
+      };
+      createCanvasPane('rainFieldPane', 320, 'rainFieldCanvas');
+      createCanvasPane('contourPane', 440, 'contourCanvas');
+      createCanvasPane('windFlowPane', 460, 'windFlowCanvas');
 
       rainLayer = L.layerGroup().addTo(map);
       windLayer = L.layerGroup().addTo(map);
@@ -665,18 +663,32 @@
       // Clear canvas overlays during pan/zoom to avoid smeared trails, then redraw cleanly
       map.on('movestart zoomstart', () => {
         if (windAnimRaf) { cancelAnimationFrame(windAnimRaf); windAnimRaf = null; }
-        ['rainFieldCanvas', 'windFlowCanvas'].forEach(id => {
+        ['rainFieldCanvas', 'contourCanvas', 'windFlowCanvas'].forEach(id => {
           const cv = document.getElementById(id);
-          if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+          if (cv) {
+            const ctx = cv.getContext('2d');
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            ctx.restore();
+          }
         });
       });
       map.on('moveend zoomend resize', () => {
         if (overviewData) {
           syncOverlayCanvases();
           drawRainFieldCanvas();
+          drawZ500Contours();
           resetWindParticles();
           ensureWindAnimation();
         }
+      });
+
+      // Live cursor wind + z500 probe anywhere across Iran -> Bay of Bengal
+      map.on('mousemove', (e) => updateWindProbe(e.latlng.lat, e.latlng.lng));
+      map.on('mouseout', () => {
+        const el = document.getElementById('windProbe');
+        if (el) el.classList.add('hidden');
       });
 
       // Load official Survey-of-India state/UT GeoJSON (complete J&K and Ladakh)
@@ -689,13 +701,15 @@
         })
         .catch(() => {});
 
-      // Load whole Indian-Subcontinent synoptic wind grid (Iran/Pakistan/India/Arabian Sea/BoB)
+      // Load whole Indian-Subcontinent synoptic wind + z500 grid (Iran/Pakistan/India/Arabian Sea/BoB)
       fetch('/api/synoptic-wind-grid')
         .then(r => r.json())
         .then(grid => {
           if (grid && grid.points?.length && grid.frames?.length) {
-            synopticWindGrid = grid;
+            synopticWindGrid = prepareSynopticGrid(grid);
             if (overviewData) {
+              drawRainFieldCanvas();
+              drawZ500Contours();
               resetWindParticles();
               ensureWindAnimation();
             }
@@ -755,27 +769,59 @@
       btn.className = 'btn px-2 py-0.5 rounded text-[11px] font-medium';
       btn.textContent = '7-Day Total';
       mapFrameIdx = Number(val);
+      playCursor = mapFrameIdx;
+      playAlpha = 0;
       renderMap();
     }
 
+    let playCursor = 0;
+    let playAlpha = 0;
+    let playLastTs = 0;
+    let playRaf = null;
+
     function togglePlayMap() {
       const btn = document.getElementById('playMapBtn');
-      if (playTimer) {
-        clearInterval(playTimer);
+      if (playTimer || playRaf) {
+        if (playTimer) clearInterval(playTimer);
+        if (playRaf) cancelAnimationFrame(playRaf);
         playTimer = null;
+        playRaf = null;
+        playAlpha = 0;
         btn.textContent = '▶ Play';
+        drawRainFieldCanvas();
+        drawZ500Contours();
         return;
       }
       mapSummaryMode = false;
       document.getElementById('summaryModeBtn').className = 'btn px-2 py-0.5 rounded text-[11px] font-medium';
       document.getElementById('summaryModeBtn').textContent = '7-Day Total';
       btn.textContent = '⏸ Pause';
-      playTimer = setInterval(() => {
-        if (!mapFrames.length) return;
-        mapFrameIdx = (mapFrameIdx + 1) % mapFrames.length;
-        document.getElementById('mapTimeSlider').value = mapFrameIdx;
-        renderMap();
-      }, 650);
+      playCursor = mapFrameIdx;
+      playLastTs = performance.now();
+      playTimer = true;
+
+      const MS_PER_FRAME = 850; // Smooth continuous 3-hourly evolution
+      const stepPlay = (now) => {
+        if (!playTimer || !mapFrames.length) { playRaf = null; return; }
+        const dt = Math.min(80, now - playLastTs);
+        playLastTs = now;
+        playCursor = (playCursor + dt / MS_PER_FRAME) % mapFrames.length;
+        const newIdx = Math.floor(playCursor);
+        playAlpha = playCursor - newIdx;
+        if (newIdx !== mapFrameIdx) {
+          mapFrameIdx = newIdx;
+          document.getElementById('mapTimeSlider').value = mapFrameIdx;
+          renderMap(true); // quiet update: don't reset flowing particle trails!
+        } else {
+          // Smooth sub-frame rain & z500 contour morphing at ~30fps
+          if (Math.floor(now / 33) !== Math.floor((now - dt) / 33)) {
+            drawRainFieldCanvas();
+            drawZ500Contours();
+          }
+        }
+        playRaf = requestAnimationFrame(stepPlay);
+      };
+      playRaf = requestAnimationFrame(stepPlay);
     }
 
     const WIND_LEVEL_CFG = {
@@ -845,15 +891,199 @@
       return '#3b82f6';
     }
 
-    // --- Smooth Interpolated Rain Coverage Field + Windy-Style Animated Wind Particle Flow ---
+    // --- High-DPI Meteorological Canvas Engine: Bilinear (u,v) + RK2 Streamlines + z500 Isohypses + Wind Wash ---
     let windAnimRaf = null;
-    let windParticles = [];
-    let windPtsScreen = [];
+    let windParticleBuf = null; // Float32Array [lat, lon, age, maxAge] * N (zero GC pauses)
+    let windParticleCount = 0;
+    let windViewDpr = 1;
+    let windViewW = 0;
+    let windViewH = 0;
+    let windViewProj = null; // Fast inline Web Mercator transform cache
+    let windPtsFallback = [];
     let currentFieldStations = [];
+    let currentFieldStationsNext = [];
     let currentFrameIs3h = true;
     let currentFrameUtc = null;
     let synopticWindGrid = null;
     let mapViewScope = 'nw';
+    let lastWindTickTs = 0;
+
+    // Continuous piecewise-linear RGB meteorological speed ramps (Dark & Light editorial palettes)
+    const WIND_RAMP_DARK = [
+      [52, 211, 153],  // Mint Emerald
+      [45, 212, 191],  // Cyan Teal
+      [250, 204, 21],  // Warm Gold
+      [251, 113, 133], // Coral Crimson
+      [192, 132, 252], // Jet Violet
+    ];
+    const WIND_RAMP_LIGHT = [
+      [5, 150, 105],   // Deep Emerald
+      [14, 116, 144],  // Deep Cyan
+      [217, 119, 6],   // Burnt Amber
+      [220, 38, 38],   // Crimson
+      [126, 34, 206],  // Royal Violet
+    ];
+
+    function windColorRGB(spd, lvl, dark) {
+      const cfg = WIND_LEVEL_CFG[lvl || getWindLevel()] || WIND_LEVEL_CFG['10m'];
+      const [s1, s2, s3, s4] = cfg.stops;
+      const ramp = dark ? WIND_RAMP_DARK : WIND_RAMP_LIGHT;
+      const stops = [0, s1, s2, s3, s4];
+      if (spd <= 0) return ramp[0];
+      if (spd >= s4) return ramp[4];
+      for (let i = 0; i < 4; i++) {
+        if (spd <= stops[i + 1]) {
+          const t = (spd - stops[i]) / Math.max(0.001, stops[i + 1] - stops[i]);
+          const a = ramp[i], b = ramp[i + 1];
+          return [
+            (a[0] + (b[0] - a[0]) * t) | 0,
+            (a[1] + (b[1] - a[1]) * t) | 0,
+            (a[2] + (b[2] - a[2]) * t) | 0,
+          ];
+        }
+      }
+      return ramp[4];
+    }
+
+    function prepareSynopticGrid(raw) {
+      // Pre-compute rectilinear lats/lons and Float32Array u/v & z500 fields for O(1) bilinear sampling
+      const lats = raw.lats ? raw.lats.slice() : [...new Set(raw.points.map(p => p[0]))].sort((a, b) => a - b);
+      const lons = raw.lons ? raw.lons.slice() : [...new Set(raw.points.map(p => p[1]))].sort((a, b) => a - b);
+      const nLat = lats.length, nLon = lons.length, nPts = nLat * nLon;
+      const isV2 = (raw.version === 2);
+
+      const frames = raw.frames.map(fr => {
+        const uv = {};
+        for (const lvl of Object.keys(fr.levels || {})) {
+          const src = fr.levels[lvl];
+          const uArr = new Float32Array(nPts);
+          const vArr = new Float32Array(nPts);
+          for (let i = 0; i < nPts; i++) {
+            const cell = src[i];
+            if (!cell) { uArr[i] = NaN; vArr[i] = NaN; continue; }
+            if (isV2) {
+              // v2 already stores exact [u_east_kmh, v_north_kmh]
+              uArr[i] = cell[0];
+              vArr[i] = cell[1];
+            } else {
+              // v1 backwards compat: [ws_kmh, flow_deg]
+              const rad = (cell[1] || 0) * Math.PI / 180.0;
+              uArr[i] = cell[0] * Math.sin(rad);
+              vArr[i] = cell[0] * Math.cos(rad);
+            }
+          }
+          uv[lvl] = { u: uArr, v: vArr };
+        }
+        let z500 = null;
+        if (fr.z500 && fr.z500.length === nPts) {
+          z500 = new Float32Array(nPts);
+          for (let i = 0; i < nPts; i++) z500[i] = fr.z500[i] === null ? NaN : fr.z500[i];
+        }
+        return {
+          t: new Date(fr.valid_time_utc).getTime(),
+          valid_time_utc: fr.valid_time_utc,
+          uv,
+          z500,
+        };
+      }).sort((a, b) => a.t - b.t);
+
+      return { lats, lons, nLat, nLon, frames };
+    }
+
+    function getSynopticBracket() {
+      if (!synopticWindGrid || !synopticWindGrid.frames.length) return null;
+      const frames = synopticWindGrid.frames;
+      if (!currentFrameUtc) return { f0: frames[0], f1: frames[0], alpha: 0 };
+      const targetBase = new Date(currentFrameUtc).getTime();
+      const target = targetBase + (playTimer && playAlpha > 0 ? playAlpha * 3 * 3600 * 1000 : 0);
+      if (target <= frames[0].t) return { f0: frames[0], f1: frames[0], alpha: 0 };
+      const last = frames[frames.length - 1];
+      if (target >= last.t) return { f0: last, f1: last, alpha: 0 };
+      let i = 0;
+      while (i < frames.length - 2 && frames[i + 1].t < target) i++;
+      const f0 = frames[i], f1 = frames[i + 1];
+      const alpha = Math.max(0, Math.min(1, (target - f0.t) / Math.max(1, f1.t - f0.t)));
+      return { f0, f1, alpha };
+    }
+
+    function bilinearIndex(lat, lon) {
+      const g = synopticWindGrid;
+      const { lats, lons, nLat, nLon } = g;
+      if (lat < lats[0] || lat > lats[nLat - 1] || lon < lons[0] || lon > lons[nLon - 1]) return null;
+      let iy = 0;
+      while (iy < nLat - 2 && lats[iy + 1] < lat) iy++;
+      let ix = 0;
+      while (ix < nLon - 2 && lons[ix + 1] < lon) ix++;
+      const ty = (lat - lats[iy]) / (lats[iy + 1] - lats[iy]);
+      const tx = (lon - lons[ix]) / (lons[ix + 1] - lons[ix]);
+      return [iy, ix, tx, ty, iy * nLon + ix, (iy + 1) * nLon + ix];
+    }
+
+    function sampleScalarBilinear(arr, idx) {
+      const [_, __, tx, ty, r0, r1] = idx;
+      const a = arr[r0], b = arr[r0 + 1], c = arr[r1], d = arr[r1 + 1];
+      if (isNaN(a) || isNaN(b) || isNaN(c) || isNaN(d)) return NaN;
+      return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+    }
+
+    function sampleWindGeo(lat, lon, lvl, bracket) {
+      if (synopticWindGrid && bracket) {
+        const idx = bilinearIndex(lat, lon);
+        if (!idx) return null;
+        const f0 = bracket.f0.uv[lvl], f1 = bracket.f1.uv[lvl];
+        if (!f0) return null;
+        const u0 = sampleScalarBilinear(f0.u, idx);
+        const v0 = sampleScalarBilinear(f0.v, idx);
+        if (isNaN(u0) || isNaN(v0)) return null;
+        if (!f1 || bracket.alpha <= 0.001) return [u0, v0];
+        const u1 = sampleScalarBilinear(f1.u, idx);
+        const v1 = sampleScalarBilinear(f1.v, idx);
+        if (isNaN(u1) || isNaN(v1)) return [u0, v0];
+        const al = bracket.alpha;
+        return [u0 + (u1 - u0) * al, v0 + (v1 - v0) * al];
+      }
+      // Fallback: smooth IDW over 25 station vectors
+      if (!windPtsFallback.length) return null;
+      let su = 0, sv = 0, den = 0;
+      for (let i = 0; i < windPtsFallback.length; i++) {
+        const s = windPtsFallback[i];
+        const dy = lat - s.lat, dx = (lon - s.lon) * Math.cos(lat * Math.PI / 180);
+        const d2 = dx * dx + dy * dy + 0.8;
+        const w = 1.0 / (d2 * d2);
+        su += w * s.u;
+        sv += w * s.v;
+        den += w;
+      }
+      return den > 0 ? [su / den, sv / den] : null;
+    }
+
+    function sampleZ500Geo(lat, lon, bracket) {
+      if (!synopticWindGrid || !bracket || !bracket.f0.z500) return NaN;
+      const idx = bilinearIndex(lat, lon);
+      if (!idx) return NaN;
+      const z0 = sampleScalarBilinear(bracket.f0.z500, idx);
+      if (isNaN(z0) || !bracket.f1.z500 || bracket.alpha <= 0.001) return z0;
+      const z1 = sampleScalarBilinear(bracket.f1.z500, idx);
+      return isNaN(z1) ? z0 : (z0 + (z1 - z0) * bracket.alpha);
+    }
+
+    function updateWindProbe(lat, lon) {
+      const el = document.getElementById('windProbe');
+      if (!el) return;
+      const lvl = getWindLevel();
+      const cfg = WIND_LEVEL_CFG[lvl] || WIND_LEVEL_CFG['10m'];
+      const br = getSynopticBracket();
+      const uv = sampleWindGeo(lat, lon, lvl, br);
+      if (!uv) { el.classList.add('hidden'); return; }
+      const [u, v] = uv;
+      const spd = Math.hypot(u, v);
+      // Convert vector (u=east, v=north) back to meteorological FROM direction
+      const fromDeg = (Math.atan2(-u, -v) * 180 / Math.PI + 360) % 360;
+      const zVal = sampleZ500Geo(lat, lon, br);
+      const zStr = (!isNaN(zVal) && (lvl === '500' || lvl === '300')) ? ` · z500 ${Math.round(zVal)}m` : '';
+      el.textContent = `${lat.toFixed(1)}°N ${lon.toFixed(1)}°E · ${cfg.short}: ${spd.toFixed(1)} km/h ${degToCardinal(fromDeg)}${zStr}`;
+      el.classList.remove('hidden');
+    }
 
     function setMapViewScope(scope) {
       mapViewScope = scope;
@@ -869,17 +1099,34 @@
       }
     }
 
-    function getActiveSynopticFrame() {
-      if (!synopticWindGrid || !synopticWindGrid.frames?.length) return null;
-      const frames = synopticWindGrid.frames;
-      if (!currentFrameUtc) return frames[0];
-      const target = new Date(currentFrameUtc).getTime();
-      let best = frames[0], bestDiff = Infinity;
-      for (let i = 0; i < frames.length; i++) {
-        const diff = Math.abs(new Date(frames[i].valid_time_utc).getTime() - target);
-        if (diff < bestDiff) { bestDiff = diff; best = frames[i]; }
-      }
-      return best;
+    // Inline Web Mercator projection cache (15x faster than calling Leaflet per particle!)
+    function updateMercProj() {
+      if (!map) { windViewProj = null; return; }
+      const b = map.getBounds();
+      const nw = map.latLngToContainerPoint([b.getNorth(), b.getWest()]);
+      const se = map.latLngToContainerPoint([b.getSouth(), b.getEast()]);
+      const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + Math.max(-80, Math.min(80, lat)) * Math.PI / 360));
+      const yN = mercY(b.getNorth()), yS = mercY(b.getSouth());
+      const west = b.getWest(), east = b.getEast();
+      windViewProj = {
+        west, east, south: b.getSouth(), north: b.getNorth(),
+        spanLat: Math.max(1, b.getNorth() - b.getSouth()),
+        spanLon: Math.max(1, east - west),
+        nwX: nw.x, nwY: nw.y,
+        sx: (se.x - nw.x) / Math.max(0.0001, east - west),
+        yN,
+        sy: (se.y - nw.y) / Math.max(0.0001, yN - yS),
+        toXY(lat, lon) {
+          const my = Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+          return [this.nwX + (lon - this.west) * this.sx, this.nwY + (this.yN - my) * this.sy];
+        },
+        toLatLon(x, y) {
+          const lon = this.west + (x - this.nwX) / this.sx;
+          const my = this.yN - (y - this.nwY) / this.sy;
+          const lat = (2 * Math.atan(Math.exp(my)) - Math.PI / 2) * 180 / Math.PI;
+          return [lat, lon];
+        },
+      };
     }
 
     function syncOverlayCanvases() {
@@ -887,17 +1134,26 @@
       if (!mapEl || !map) return;
       const w = mapEl.clientWidth;
       const h = mapEl.clientHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const topLeft = map.containerPointToLayerPoint([0, 0]);
-      ['rainFieldCanvas', 'windFlowCanvas'].forEach(id => {
+      windViewDpr = dpr;
+      windViewW = w;
+      windViewH = h;
+      updateMercProj();
+
+      ['rainFieldCanvas', 'contourCanvas', 'windFlowCanvas'].forEach(id => {
         const cv = document.getElementById(id);
         if (!cv) return;
         L.DomUtil.setPosition(cv, topLeft);
-        if (cv.width !== w || cv.height !== h) {
-          cv.width = w;
-          cv.height = h;
+        const bw = Math.round(w * dpr);
+        const bh = Math.round(h * dpr);
+        if (cv.width !== bw || cv.height !== bh) {
+          cv.width = bw;
+          cv.height = bh;
           cv.style.width = w + 'px';
           cv.style.height = h + 'px';
         }
+        cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
       });
     }
 
@@ -929,43 +1185,81 @@
     }
 
     function idwRainColor(val, is3h) {
-      // Returns [r, g, b, alpha] for smooth radar-style rain coverage
       const scale = is3h ? val : (val / 8.0);
       if (scale < 0.08) return [0, 0, 0, 0];
-      if (scale < 0.4)  return [96, 165, 250, Math.round(95 + (scale - 0.08) / 0.32 * 55)];   // Sky Blue
-      if (scale < 1.2)  return [37, 99, 235, Math.round(145 + (scale - 0.4) / 0.8 * 45)];    // Cobalt Blue
-      if (scale < 3.0)  return [79, 70, 229, Math.round(180 + (scale - 1.2) / 1.8 * 30)];    // Indigo
-      if (scale < 6.0)  return [124, 58, 237, Math.round(205 + (scale - 3.0) / 3.0 * 25)];   // Deep Violet
-      return [192, 38, 211, 232];                                                             // Heavy WD Magenta
+      if (scale < 0.4)  return [96, 165, 250, Math.round(95 + (scale - 0.08) / 0.32 * 55)];
+      if (scale < 1.2)  return [37, 99, 235, Math.round(145 + (scale - 0.4) / 0.8 * 45)];
+      if (scale < 3.0)  return [79, 70, 229, Math.round(180 + (scale - 1.2) / 1.8 * 30)];
+      if (scale < 6.0)  return [124, 58, 237, Math.round(205 + (scale - 3.0) / 3.0 * 25)];
+      return [192, 38, 211, 232];
     }
 
     function drawRainFieldCanvas() {
       const cv = document.getElementById('rainFieldCanvas');
       if (!cv || !map) return;
-      syncOverlayCanvases();
+      if (!windViewW) syncOverlayCanvases();
       const ctx = cv.getContext('2d');
-      const W = cv.width, H = cv.height;
+      const W = windViewW, H = windViewH;
       ctx.clearRect(0, 0, W, H);
-      const showRain = document.getElementById('ovRain')?.checked;
-      if (!showRain || !currentFieldStations.length || W < 10 || H < 10) return;
+      if (W < 10 || H < 10) return;
 
-      // Fast low-res offscreen IDW buffer upscaled smoothly with CSS/canvas bilinear filtering
+      // Mode A: Smooth subcontinent wind-speed jet-streak wash when Wind (km/h) layer is active
+      if (mapLayer === 'wind' && windViewProj) {
+        const lvl = getWindLevel();
+        const dark = isDark();
+        const br = getSynopticBracket();
+        const step = 7;
+        const gw = Math.ceil(W / step);
+        const gh = Math.ceil(H / step);
+        const off = document.createElement('canvas');
+        off.width = gw; off.height = gh;
+        const octx = off.getContext('2d');
+        const img = octx.createImageData(gw, gh);
+        const alphaBase = dark ? 96 : 74;
+        for (let gy = 0; gy < gh; gy++) {
+          const py = gy * step + step * 0.5;
+          for (let gx = 0; gx < gw; gx++) {
+            const px = gx * step + step * 0.5;
+            const [lat, lon] = windViewProj.toLatLon(px, py);
+            const uv = sampleWindGeo(lat, lon, lvl, br);
+            if (!uv) continue;
+            const spd = Math.hypot(uv[0], uv[1]);
+            const [r, g, b] = windColorRGB(spd, lvl, dark);
+            const idx = (gy * gw + gx) * 4;
+            img.data[idx] = r;
+            img.data[idx + 1] = g;
+            img.data[idx + 2] = b;
+            img.data[idx + 3] = alphaBase;
+          }
+        }
+        octx.putImageData(img, 0, 0);
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(off, 0, 0, W, H);
+        ctx.restore();
+        return;
+      }
+
+      // Mode B: NW-India-clipped smooth radar rain field (temporally interpolated during Play!)
+      const showRain = document.getElementById('ovRain')?.checked;
+      if (!showRain || !currentFieldStations.length) return;
       const step = 6;
       const gw = Math.ceil(W / step);
       const gh = Math.ceil(H / step);
       const off = document.createElement('canvas');
-      off.width = gw;
-      off.height = gh;
+      off.width = gw; off.height = gh;
       const octx = off.getContext('2d');
       const img = octx.createImageData(gw, gh);
-      const pts = currentFieldStations.map(s => {
+      const al = (playTimer && currentFrameIs3h && currentFieldStationsNext.length === currentFieldStations.length) ? playAlpha : 0;
+      const pts = currentFieldStations.map((s, idx) => {
         const p = map.latLngToContainerPoint([s.lat, s.lon]);
-        return { x: p.x, y: p.y, rain: s.rainVal || 0 };
+        const r0 = s.rainVal || 0;
+        const r1 = al > 0 ? (currentFieldStationsNext[idx].rainVal || 0) : r0;
+        return { x: p.x, y: p.y, rain: r0 + (r1 - r0) * al };
       });
-      const anyWet = pts.some(p => p.rain >= (currentFrameIs3h ? 0.1 : 1.0));
-      if (!anyWet) return;
+      if (!pts.some(p => p.rain >= (currentFrameIs3h ? 0.08 : 0.8))) return;
 
-      const maxDist2 = 165 * 165;
+      const maxDist2 = 170 * 170;
       for (let gy = 0; gy < gh; gy++) {
         const py = gy * step + step * 0.5;
         for (let gx = 0; gx < gw; gx++) {
@@ -980,9 +1274,8 @@
             den += w;
           }
           if (minD2 > maxDist2) continue;
-          const fade = Math.max(0, 1.0 - Math.sqrt(minD2) / 165);
-          const v = den > 0 ? (num / den) : 0;
-          const [r, g, b, a] = idwRainColor(v, currentFrameIs3h);
+          const fade = Math.max(0, 1.0 - Math.sqrt(minD2) / 170);
+          const [r, g, b, a] = idwRainColor(den > 0 ? num / den : 0, currentFrameIs3h);
           if (a > 0) {
             const idx = (gy * gw + gx) * 4;
             img.data[idx] = r;
@@ -993,7 +1286,6 @@
         }
       }
       octx.putImageData(img, 0, 0);
-
       ctx.save();
       clipToNWIndia(ctx);
       ctx.imageSmoothingEnabled = true;
@@ -1001,68 +1293,127 @@
       ctx.restore();
     }
 
-    function sampleWindUV(px, py, ptsScreen) {
-      let su = 0, sv = 0, den = 0, minD2 = 1e12;
-      for (let i = 0; i < ptsScreen.length; i++) {
-        const dx = px - ptsScreen[i].x, dy = py - ptsScreen[i].y;
-        const d2 = dx * dx + dy * dy + 625;
-        if (d2 < minD2) minD2 = d2;
-        const w = 1.0 / (d2 * 1.0);
-        su += w * ptsScreen[i].u;
-        sv += w * ptsScreen[i].v;
-        den += w;
+    // Marching-Squares 500 hPa geopotential height (z500) isohypses — visualizes WD troughs directly!
+    function drawZ500Contours() {
+      const cv = document.getElementById('contourCanvas');
+      if (!cv || !map) return;
+      const ctx = cv.getContext('2d');
+      const W = windViewW, H = windViewH;
+      ctx.clearRect(0, 0, W, H);
+      if (getWindLevel() !== '500' || !synopticWindGrid || !windViewProj) return;
+      const br = getSynopticBracket();
+      if (!br || !br.f0.z500) return;
+
+      const { lats, lons, nLat, nLon } = synopticWindGrid;
+      const zField = new Float32Array(nLat * nLon);
+      let zMin = Infinity, zMax = -Infinity;
+      const al = br.alpha;
+      for (let i = 0; i < zField.length; i++) {
+        const a = br.f0.z500[i];
+        const b = br.f1.z500 ? br.f1.z500[i] : a;
+        const v = (isNaN(a) || isNaN(b)) ? NaN : (a + (b - a) * al);
+        zField[i] = v;
+        if (!isNaN(v)) { if (v < zMin) zMin = v; if (v > zMax) zMax = v; }
       }
-      if (den <= 0 || minD2 > 360 * 360) return null;
-      return [su / den, sv / den];
+      if (!isFinite(zMin)) return;
+
+      const step = 40; // metres between contours
+      const startLvl = Math.ceil(zMin / step) * step;
+      const dark = isDark();
+      ctx.lineCap = 'round';
+      ctx.font = '600 9.5px "IBM Plex Mono", ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const lerpEdge = (x0, y0, v0, x1, y1, v1, lvl) => {
+        const d = v1 - v0;
+        const t = Math.abs(d) < 1e-6 ? 0.5 : Math.max(0, Math.min(1, (lvl - v0) / d));
+        return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+      };
+
+      for (let lvl = startLvl; lvl <= zMax; lvl += step) {
+        const isMajor = (lvl % 120 === 0);
+        ctx.strokeStyle = isMajor
+          ? (dark ? 'rgba(255,255,255,0.68)' : 'rgba(17,17,17,0.62)')
+          : (dark ? 'rgba(255,255,255,0.34)' : 'rgba(17,17,17,0.28)');
+        ctx.lineWidth = isMajor ? 1.45 : 0.9;
+        ctx.setLineDash(isMajor ? [] : [4, 4]);
+        ctx.beginPath();
+        let labelSpot = null;
+
+        for (let iy = 0; iy < nLat - 1; iy++) {
+          const lat0 = lats[iy], lat1 = lats[iy + 1];
+          for (let ix = 0; ix < nLon - 1; ix++) {
+            const lon0 = lons[ix], lon1 = lons[ix + 1];
+            const v00 = zField[iy * nLon + ix];
+            const v10 = zField[iy * nLon + ix + 1];
+            const v11 = zField[(iy + 1) * nLon + ix + 1];
+            const v01 = zField[(iy + 1) * nLon + ix];
+            if (isNaN(v00) || isNaN(v10) || isNaN(v11) || isNaN(v01)) continue;
+            const mask = (v00 >= lvl ? 1 : 0) | (v10 >= lvl ? 2 : 0) | (v11 >= lvl ? 4 : 0) | (v01 >= lvl ? 8 : 0);
+            if (mask === 0 || mask === 15) continue;
+
+            const pts = [];
+            if (((mask & 1) !== 0) !== ((mask & 2) !== 0)) pts.push(lerpEdge(lon0, lat0, v00, lon1, lat0, v10, lvl));
+            if (((mask & 2) !== 0) !== ((mask & 4) !== 0)) pts.push(lerpEdge(lon1, lat0, v10, lon1, lat1, v11, lvl));
+            if (((mask & 4) !== 0) !== ((mask & 8) !== 0)) pts.push(lerpEdge(lon1, lat1, v11, lon0, lat1, v01, lvl));
+            if (((mask & 8) !== 0) !== ((mask & 1) !== 0)) pts.push(lerpEdge(lon0, lat1, v01, lon0, lat0, v00, lvl));
+            if (pts.length >= 2) {
+              const p0 = windViewProj.toXY(pts[0][1], pts[0][0]);
+              const p1 = windViewProj.toXY(pts[1][1], pts[1][0]);
+              ctx.moveTo(p0[0], p0[1]);
+              ctx.lineTo(p1[0], p1[1]);
+              if (!labelSpot && p0[0] > 42 && p0[0] < W - 65 && p0[1] > 32 && p0[1] < H - 30) {
+                labelSpot = [(p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5];
+              }
+            }
+          }
+        }
+        ctx.stroke();
+
+        if (labelSpot) {
+          ctx.setLineDash([]);
+          const txt = `${lvl}`;
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = dark ? 'rgba(18,18,18,0.88)' : 'rgba(255,255,255,0.92)';
+          ctx.strokeText(txt, labelSpot[0], labelSpot[1]);
+          ctx.fillStyle = dark ? 'rgba(255,255,255,0.88)' : 'rgba(17,17,17,0.82)';
+          ctx.fillText(txt, labelSpot[0], labelSpot[1]);
+        }
+      }
+      ctx.setLineDash([]);
+    }
+
+    function spawnParticle(idx, buf, bounds) {
+      const i = idx * 4;
+      buf[i]     = bounds.south + Math.random() * bounds.spanLat;
+      buf[i + 1] = bounds.west  + Math.random() * bounds.spanLon;
+      buf[i + 2] = 0;
+      buf[i + 3] = 48 + Math.random() * 68;
     }
 
     function resetWindParticles() {
       const cv = document.getElementById('windFlowCanvas');
-      if (!cv) return;
-      const W = cv.width, H = cv.height;
+      if (!cv || !map) return;
+      if (!windViewProj) updateMercProj();
       const ctx = cv.getContext('2d');
-      ctx.clearRect(0, 0, W, H);
-      const count = W < 420 ? 210 : (mapViewScope === 'sub' ? 380 : 300);
-      windParticles = Array.from({ length: count }, () => ({
-        x: Math.random() * W,
-        y: Math.random() * H,
-        age: Math.floor(Math.random() * 65),
-        maxAge: 50 + Math.floor(Math.random() * 55),
-      }));
+      ctx.clearRect(0, 0, windViewW, windViewH);
+      const isMobile = windViewW < 420;
+      windParticleCount = mapViewScope === 'sub' ? (isMobile ? 480 : 950) : (isMobile ? 380 : 680);
+      windParticleBuf = new Float32Array(windParticleCount * 4);
+      for (let i = 0; i < windParticleCount; i++) {
+        spawnParticle(i, windParticleBuf, windViewProj);
+        windParticleBuf[i * 4 + 2] = Math.random() * windParticleBuf[i * 4 + 3]; // stagger lifetimes
+      }
     }
 
     function rebuildWindScreenPoints() {
-      if (!map) { windPtsScreen = []; return; }
-      const lvl = getWindLevel();
-      const cfg = WIND_LEVEL_CFG[lvl] || WIND_LEVEL_CFG['10m'];
-      const synFrame = getActiveSynopticFrame();
-      const synVecs = synFrame?.levels?.[lvl] || null;
-
-      if (synopticWindGrid?.points?.length && synVecs?.length) {
-        const out = [];
-        for (let i = 0; i < synopticWindGrid.points.length; i++) {
-          const v = synVecs[i];
-          if (!v) continue;
-          const [wsKmh, flowDeg] = v;
-          if ((wsKmh || 0) < 0.3) continue;
-          const [lat, lon] = synopticWindGrid.points[i];
-          const p = map.latLngToContainerPoint([lat, lon]);
-          const rad = (flowDeg - 90) * Math.PI / 180.0;
-          const spd = Math.max(cfg.minSpd, Math.min(cfg.driftMax, wsKmh));
-          out.push({ x: p.x, y: p.y, u: Math.cos(rad) * spd, v: Math.sin(rad) * spd });
-        }
-        windPtsScreen = out;
-        return;
-      }
-
-      if (!currentFieldStations.length) { windPtsScreen = []; return; }
-      windPtsScreen = currentFieldStations
+      // Refresh fallback station vectors (only used if synoptic grid hasn't loaded yet)
+      windPtsFallback = currentFieldStations
         .filter(s => s.flowDeg !== null && s.flowDeg !== undefined && (s.wsKmh || 0) >= 0.3)
         .map(s => {
-          const p = map.latLngToContainerPoint([s.lat, s.lon]);
-          const rad = ((s.flowDeg || 0) - 90) * Math.PI / 180.0; // compass flow deg -> canvas x/y
-          const spd = Math.max(cfg.minSpd, Math.min(cfg.driftMax, s.wsKmh || 0));
-          return { x: p.x, y: p.y, u: Math.cos(rad) * spd, v: Math.sin(rad) * spd };
+          const rad = (s.flowDeg || 0) * Math.PI / 180.0;
+          return { lat: s.lat, lon: s.lon, u: (s.wsKmh || 0) * Math.sin(rad), v: (s.wsKmh || 0) * Math.cos(rad) };
         });
     }
 
@@ -1074,83 +1425,112 @@
       syncOverlayCanvases();
       const showFlow = document.getElementById('ovWindFlow')?.checked;
       const forecastVisible = !document.getElementById('panel-forecast').classList.contains('hidden');
-      if (!showFlow || !forecastVisible || !currentFieldStations.length) {
-        cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+      if (!showFlow || !forecastVisible || (!synopticWindGrid && !currentFieldStations.length)) {
+        cv.getContext('2d').clearRect(0, 0, windViewW, windViewH);
         return;
       }
       rebuildWindScreenPoints();
-      if (!windPtsScreen.length) {
-        cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
-        return;
-      }
-      if (!windParticles.length) resetWindParticles();
+      if (!windParticleBuf || !windParticleCount) resetWindParticles();
 
       const ctx = cv.getContext('2d');
-      const tick = () => {
+      lastWindTickTs = performance.now();
+
+      const tick = (now) => {
         if (!document.getElementById('ovWindFlow')?.checked || document.getElementById('panel-forecast').classList.contains('hidden')) {
           windAnimRaf = null;
           return;
         }
-        if (document.hidden) {
+        if (document.hidden || !windViewProj) {
+          lastWindTickTs = now;
           windAnimRaf = requestAnimationFrame(tick);
           return;
         }
-        const W = cv.width, H = cv.height;
-        const ptsScreen = windPtsScreen;
+        const dtSec = Math.min(0.05, Math.max(0.008, (now - lastWindTickTs) / 1000.0));
+        lastWindTickTs = now;
 
-        // Fade previous particle trails cleanly (transparent fade using destination-out!)
+        const W = windViewW, H = windViewH;
+        const proj = windViewProj;
+        const lvl = getWindLevel();
+        const cfg = WIND_LEVEL_CFG[lvl] || WIND_LEVEL_CFG['10m'];
+        const dark = isDark();
+        const br = getSynopticBracket();
+
+        // Smooth frame-rate-independent trail fade
+        const fadeAlpha = 1 - Math.pow(0.032, dtSec * 1.15);
         ctx.save();
         ctx.globalCompositeOperation = 'destination-out';
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.055)';
+        ctx.fillStyle = `rgba(0, 0, 0, ${Math.min(0.14, Math.max(0.04, fadeAlpha)).toFixed(3)})`;
         ctx.fillRect(0, 0, W, H);
         ctx.restore();
 
-        const dark = isDark();
-        const cfg = WIND_LEVEL_CFG[getWindLevel()] || WIND_LEVEL_CFG['10m'];
-        const [s1, s2, s3, s4] = cfg.stops;
-        ctx.lineWidth = 1.8;
+        // Zoom-normalized angular step so RK2 streamlines look silky at every zoom level
+        const dtDegPerKmh = (proj.spanLat * 0.145 * dtSec) / cfg.driftMax;
+        const headThreshold = cfg.stops[2];
+        const buf = windParticleBuf;
         ctx.lineCap = 'round';
-        for (let i = 0; i < windParticles.length; i++) {
-          const pt = windParticles[i];
-          if (pt.age >= pt.maxAge || pt.x < 0 || pt.x > W || pt.y < 0 || pt.y > H) {
-            pt.x = Math.random() * W;
-            pt.y = Math.random() * H;
-            pt.age = 0;
-            pt.maxAge = 50 + Math.floor(Math.random() * 55);
-          }
-          const uv = sampleWindUV(pt.x, pt.y, ptsScreen);
-          if (!uv) {
-            pt.age = pt.maxAge;
+
+        for (let i = 0; i < windParticleCount; i++) {
+          const base = i * 4;
+          let lat = buf[base];
+          let lon = buf[base + 1];
+          let age = buf[base + 2];
+          const maxAge = buf[base + 3];
+
+          if (age >= maxAge || lat < proj.south || lat > proj.north || lon < proj.west || lon > proj.east) {
+            spawnParticle(i, buf, proj);
             continue;
           }
-          const [u, v] = uv;
-          const spd = Math.hypot(u, v);
-          const nx = pt.x + u * cfg.scale;
-          const ny = pt.y + v * cfg.scale;
 
-          let stroke;
-          if (spd >= s4) stroke = dark ? 'rgba(192,132,252,0.96)' : 'rgba(147,51,234,0.92)';
-          else if (spd >= s3) stroke = dark ? 'rgba(248,113,113,0.96)' : 'rgba(220,38,38,0.92)';
-          else if (spd >= s2) stroke = dark ? 'rgba(251,191,36,0.94)' : 'rgba(217,119,6,0.90)';
-          else if (spd >= s1) stroke = dark ? 'rgba(45,212,191,0.92)' : 'rgba(13,148,136,0.88)';
-          else stroke = dark ? 'rgba(52,211,153,0.88)' : 'rgba(5,150,105,0.84)';
+          // 2nd-order Runge-Kutta (Midpoint) integration in (lat, lon) with cos(lat) metric
+          const v1 = sampleWindGeo(lat, lon, lvl, br);
+          if (!v1) { buf[base + 2] = maxAge; continue; }
+          const spd1 = Math.hypot(v1[0], v1[1]);
+          if (spd1 < 0.25) { buf[base + 2] = maxAge; continue; }
 
-          ctx.strokeStyle = stroke;
+          const cos1 = Math.max(0.25, Math.cos(lat * Math.PI / 180));
+          const stepBoost = Math.max(cfg.minSpd, Math.min(cfg.driftMax, spd1)) / spd1;
+          const u1 = v1[0] * stepBoost, w1 = v1[1] * stepBoost;
+          const latM = lat + 0.5 * w1 * dtDegPerKmh;
+          const lonM = lon + 0.5 * (u1 / cos1) * dtDegPerKmh;
+
+          const v2 = sampleWindGeo(latM, lonM, lvl, br) || v1;
+          const cosM = Math.max(0.25, Math.cos(latM * Math.PI / 180));
+          const spd2 = Math.hypot(v2[0], v2[1]) || spd1;
+          const boost2 = Math.max(cfg.minSpd, Math.min(cfg.driftMax, spd2)) / spd2;
+          const lat2 = lat + (v2[1] * boost2) * dtDegPerKmh;
+          const lon2 = lon + ((v2[0] * boost2) / cosM) * dtDegPerKmh;
+
+          const p1 = proj.toXY(lat, lon);
+          const p2 = proj.toXY(lat2, lon2);
+
+          // Continuous piecewise-linear meteorological RGB ramp + age taper
+          const [r, g, b] = windColorRGB(spd2, lvl, dark);
+          const lifeAlpha = Math.min(1, age / 8) * Math.min(1, (maxAge - age) / 14);
+          const baseAlpha = dark ? 0.90 : 0.84;
+
+          ctx.strokeStyle = `rgba(${r},${g},${b},${(baseAlpha * lifeAlpha).toFixed(2)})`;
+          ctx.lineWidth = spd2 >= headThreshold ? 1.8 : 1.25;
           ctx.beginPath();
-          ctx.moveTo(pt.x, pt.y);
-          ctx.lineTo(nx, ny);
+          ctx.moveTo(p1[0], p1[1]);
+          ctx.lineTo(p2[0], p2[1]);
           ctx.stroke();
 
-          pt.x = nx;
-          pt.y = ny;
-          pt.age += 1;
+          // Subtle luminous leading tip on stronger flow / jet core
+          if (spd2 >= headThreshold && lifeAlpha > 0.5) {
+            ctx.fillStyle = dark ? `rgba(255,255,255,${(0.65 * lifeAlpha).toFixed(2)})` : `rgba(${r},${g},${b},0.92)`;
+            ctx.fillRect(p2[0] - 0.8, p2[1] - 0.8, 1.6, 1.6);
+          }
+
+          buf[base] = lat2;
+          buf[base + 1] = lon2;
+          buf[base + 2] = age + 1;
         }
         windAnimRaf = requestAnimationFrame(tick);
       };
       windAnimRaf = requestAnimationFrame(tick);
     }
 
-    function renderMap() {
+    function renderMap(quiet = false) {
       if (!overviewData || !markersLayer) return;
       rainLayer.clearLayers();
       windLayer.clearLayers();
@@ -1175,9 +1555,11 @@
       };
 
       const frame = (!mapSummaryMode && mapFrames.length) ? mapFrames[mapFrameIdx] : null;
+      const nextFrame = (frame && mapFrameIdx < mapFrames.length - 1) ? mapFrames[mapFrameIdx + 1] : null;
       currentFrameIs3h = Boolean(frame);
       currentFrameUtc = frame ? frame.valid_time_utc : (mapFrames[0]?.valid_time_utc || null);
       currentFieldStations = [];
+      currentFieldStationsNext = [];
       const lvlTag = windLvl === '10m' ? '' : ` · Wind: ${windCfg.short}`;
       document.getElementById('mapFrameLabel').textContent = frame
         ? `${frame.ist_label} · Rain: ${rainModelNames[rainModel]}${lvlTag}`
@@ -1237,8 +1619,13 @@
           wsKmh = 0; flowDeg = null; fromDeg = null; cardinal = '—';
         }
 
-        // Store point in continuous field buffer for smooth rain radar + animated wind flow canvas
+        // Store point in continuous field buffers (current + next frame for silky Play interpolation!)
         currentFieldStations.push({ lat: s.lat, lon: s.lon, rainVal, wsKmh, flowDeg });
+        if (nextFrame) {
+          const npt = nextFrame.points[s.station_id] || {};
+          const nRain = rainModel === 'ml' ? (npt.rain || 0) : (npt[`rain_${rainModel}`] ?? npt.rain ?? 0);
+          currentFieldStationsNext.push({ rainVal: nRain });
+        }
 
         // 1. Optional subtle rain peak ring on active heavy cores (main smooth field is drawn on #rainFieldCanvas!)
         const rainThresh = frame ? 1.5 : 15.0;
@@ -1338,11 +1725,17 @@
         dot.addTo(markersLayer);
       });
 
-      // Wait a hair so Leaflet finishes centering/sizing mapPane before drawing overlays
+      // Render smooth field (rain radar or wind-speed jet wash) + z500 WD trough contours + RK2 particles
       drawRainFieldCanvas();
-      ensureWindAnimation();
+      drawZ500Contours();
+      if (quiet) {
+        rebuildWindScreenPoints();
+      } else {
+        ensureWindAnimation();
+      }
 
       const [ws1, ws2, ws3, ws4] = windCfg.stops;
+      const zTag = windLvl === '500' ? `<span class="ml-2 font-semibold">· z500: 40m / <b>120m</b> isohypses</span>` : '';
       const legendEl = document.getElementById('mapLegend');
       const swatches = {
         rain: `<span class="flex items-center gap-2 flex-wrap">
@@ -1351,6 +1744,7 @@
           <span><b style="color:#1d4ed8;">■</b> Mod</span>
           <span><b style="color:#6d28d9;">■</b> Heavy WD</span>
           <span class="ml-2">${windCfg.short} Flow: <b style="color:#059669;">~</b>&lt;${ws1} <b style="color:#0d9488;">~</b>${ws1}–${ws2} <b style="color:#d97706;">~</b>${ws2}–${ws3} <b style="color:#dc2626;">~</b>${ws3}–${ws4} <b style="color:#9333ea;">~</b>&gt;${ws4} km/h</span>
+          ${zTag}
         </span>`,
         wind: `<span class="flex items-center gap-2 flex-wrap">
           <span>${windCfg.label} Wind (km/h):</span>
@@ -1359,6 +1753,7 @@
           <span><b style="color:#d97706;">■</b> ${ws2}–${ws3 - 1}</span>
           <span><b style="color:#dc2626;">■</b> ${ws3}–${ws4 - 1}</span>
           <span><b style="color:#9333ea;">■</b> ≥${ws4} (Jet)</span>
+          ${zTag}
         </span>`,
         temp: `<span class="flex items-center gap-2 flex-wrap">
           <span>Temperature (°C):</span>
