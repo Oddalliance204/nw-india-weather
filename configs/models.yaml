@@ -1,10 +1,10 @@
 # Open-Source Multi-Model Weather Inputs & Endpoints
 models:
   ecmwf_ifs:
-    open_meteo_id: ecmwf_ifs025
-    label: "ECMWF IFS 0.25°"
+    open_meteo_id: ecmwf_ifs
+    label: "ECMWF IFS 9km (HRES)"
     type: nwp
-    resolution_km: 25
+    resolution_km: 9
     supports_previous_runs: true
   ecmwf_aifs:
     open_meteo_id: ecmwf_aifs025_single

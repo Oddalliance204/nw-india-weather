@@ -250,7 +250,7 @@ def get_station_forecast(station_id: str) -> dict[str, Any]:
     # Per-model 7-day total & peak 3h rainfall comparison for this station
     model_rain_specs = [
         ("ml_blend", "Stacked ML Blend", "pred_precip_3h", True),
-        ("ecmwf_ifs", "ECMWF IFS ★ (Top Raw)", "ecmwf_ifs_precip_3h", True),
+        ("ecmwf_ifs", "ECMWF IFS 9km ★", "ecmwf_ifs_precip_3h", True),
         ("ecmwf_aifs", "ECMWF AIFS (AI)", "ecmwf_aifs_precip_3h", False),
         ("icon", "DWD ICON 13km", "icon_precip_3h", False),
         ("gfs", "NOAA GFS 0.25°", "gfs_precip_3h", False),

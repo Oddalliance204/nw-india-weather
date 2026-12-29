@@ -189,8 +189,12 @@
             <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 text-[11px] panel-subtle rounded px-2.5 py-2">
               <div class="flex flex-wrap items-center gap-2.5">
                 <label class="flex items-center gap-1 cursor-pointer font-medium">
-                  <input type="checkbox" id="ovWind" checked onchange="renderMap()" class="accent-emerald-600" />
-                  Wind Arrows
+                  <input type="checkbox" id="ovWindFlow" checked onchange="renderMap()" class="accent-emerald-600" />
+                  Wind Flow
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer font-medium">
+                  <input type="checkbox" id="ovWind" onchange="renderMap()" class="accent-emerald-600" />
+                  Arrows
                 </label>
                 <label class="flex items-center gap-1 cursor-pointer font-medium">
                   <input type="checkbox" id="ovRain" checked onchange="renderMap()" class="accent-blue-600" />
@@ -204,9 +208,9 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <select id="mapRainModel" onchange="renderMap()" class="btn rounded px-1.5 py-0.5 text-[11px] font-medium max-w-full" title="Choose rainfall model source for map">
                   <option value="ml">Rain: Stacked ML</option>
-                  <option value="ecmwf_ifs">Rain: ECMWF IFS ★ (Top Raw)</option>
+                  <option value="ecmwf_ifs">Rain: ECMWF IFS 9km ★</option>
                   <option value="ecmwf_aifs">Rain: ECMWF AIFS (AI)</option>
-                  <option value="icon">Rain: DWD ICON</option>
+                  <option value="icon">Rain: DWD ICON 13km</option>
                   <option value="gfs">Rain: NOAA GFS</option>
                   <option value="gem">Rain: CMC GEM</option>
                 </select>
@@ -219,6 +223,8 @@
             <!-- Isolated Map Canvas (traps Leaflet z-index so map NEVER covers header or detaches!) -->
             <div class="map-shell rounded border" style="border-color: var(--border);">
               <div id="map" class="h-[300px] sm:h-[380px] lg:h-[430px] w-full"></div>
+              <canvas id="rainFieldCanvas" class="pointer-events-none absolute top-0 left-0 z-[320]" style="display:block;"></canvas>
+              <canvas id="windFlowCanvas" class="pointer-events-none absolute top-0 left-0 z-[350]" style="display:block;"></canvas>
               <div id="mapDatastamp" class="pointer-events-none sm:absolute sm:top-2.5 sm:right-2.5 z-[500] px-2.5 py-1.5 sm:rounded sm:text-right flex sm:block flex-wrap items-center justify-between gap-2 mono border-t sm:border shadow-none sm:shadow-sm" style="background: var(--surface); border-color: var(--border-strong); opacity: 0.96;">
                 <div id="stampValid" class="text-[11px] font-bold leading-tight">VALID: —</div>
                 <div id="stampUtc" class="text-[10px] leading-tight sm:mt-0.5" style="color: var(--ink-muted);">UTC: —</div>
@@ -572,7 +578,8 @@
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
         document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === tab);
       });
-      if (tab === 'forecast' && map) setTimeout(() => { map.invalidateSize(); resizeCharts(); }, 60);
+      if (tab === 'forecast' && map) setTimeout(() => { map.invalidateSize(); resizeCharts(); ensureWindAnimation(); }, 60);
+      else if (windAnimRaf) { cancelAnimationFrame(windAnimRaf); windAnimRaf = null; }
       if (tab === 'imd') loadImdBoard();
       if (tab === 'compare') loadCompare();
       if (tab === 'verify') loadVerification();
@@ -626,12 +633,30 @@
       windLayer = L.layerGroup().addTo(map);
       markersLayer = L.layerGroup().addTo(map);
 
+      // Clear canvas overlays during pan/zoom to avoid smeared trails, then redraw cleanly
+      map.on('movestart zoomstart', () => {
+        if (windAnimRaf) { cancelAnimationFrame(windAnimRaf); windAnimRaf = null; }
+        ['rainFieldCanvas', 'windFlowCanvas'].forEach(id => {
+          const cv = document.getElementById(id);
+          if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+        });
+      });
+      map.on('moveend zoomend resize', () => {
+        if (overviewData) {
+          syncOverlayCanvases();
+          drawRainFieldCanvas();
+          resetWindParticles();
+          ensureWindAnimation();
+        }
+      });
+
       // Load official Survey-of-India state/UT GeoJSON (complete J&K and Ladakh)
       fetch('/api/geo/india-states')
         .then(r => r.json())
         .then(gj => {
           stateGeoJson = gj;
           renderIndiaBoundaries();
+          drawRainFieldCanvas();
         })
         .catch(() => {});
 
@@ -749,6 +774,257 @@
       return '#3b82f6';
     }
 
+    // --- Smooth Interpolated Rain Coverage Field + Windy-Style Animated Wind Particle Flow ---
+    let windAnimRaf = null;
+    let windParticles = [];
+    let windPtsScreen = [];
+    let currentFieldStations = [];
+    let currentFrameIs3h = true;
+
+    function syncOverlayCanvases() {
+      const mapEl = document.getElementById('map');
+      if (!mapEl) return;
+      const w = mapEl.clientWidth;
+      const h = mapEl.clientHeight;
+      ['rainFieldCanvas', 'windFlowCanvas'].forEach(id => {
+        const cv = document.getElementById(id);
+        if (!cv) return;
+        if (cv.width !== w || cv.height !== h) {
+          cv.width = w;
+          cv.height = h;
+          cv.style.width = w + 'px';
+          cv.style.height = h + 'px';
+        }
+      });
+    }
+
+    function clipToNWIndia(ctx) {
+      if (!stateGeoJson || !map) return false;
+      ctx.beginPath();
+      let drew = false;
+      for (const feat of stateGeoJson.features || []) {
+        const nm = feat.properties?.ST_NM || feat.properties?.st_nm || '';
+        if (!NW_INDIA_STATES.has(nm)) continue;
+        const g = feat.geometry;
+        if (!g) continue;
+        const polys = g.type === 'Polygon' ? [g.coordinates] : (g.type === 'MultiPolygon' ? g.coordinates : []);
+        for (const poly of polys) {
+          for (const ring of poly) {
+            if (!ring || !ring.length) continue;
+            for (let i = 0; i < ring.length; i++) {
+              const p = map.latLngToContainerPoint([ring[i][1], ring[i][0]]);
+              if (i === 0) ctx.moveTo(p.x, p.y);
+              else ctx.lineTo(p.x, p.y);
+            }
+            ctx.closePath();
+            drew = true;
+          }
+        }
+      }
+      if (drew) ctx.clip();
+      return drew;
+    }
+
+    function idwRainColor(val, is3h) {
+      // Returns [r, g, b, alpha] for smooth radar-style rain coverage
+      const scale = is3h ? val : (val / 10.0);
+      if (scale < 0.08) return [0, 0, 0, 0];
+      if (scale < 0.4)  return [96, 165, 250, Math.round(55 + (scale - 0.08) / 0.32 * 55)];   // Sky Blue
+      if (scale < 1.2)  return [37, 99, 235, Math.round(110 + (scale - 0.4) / 0.8 * 45)];     // Cobalt Blue
+      if (scale < 3.0)  return [79, 70, 229, Math.round(145 + (scale - 1.2) / 1.8 * 35)];     // Indigo
+      if (scale < 6.0)  return [124, 58, 237, Math.round(170 + (scale - 3.0) / 3.0 * 30)];    // Deep Violet
+      return [192, 38, 211, 205];                                                              // Heavy WD Magenta
+    }
+
+    function drawRainFieldCanvas() {
+      const cv = document.getElementById('rainFieldCanvas');
+      if (!cv || !map) return;
+      syncOverlayCanvases();
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      ctx.clearRect(0, 0, W, H);
+      const showRain = document.getElementById('ovRain')?.checked;
+      if (!showRain || !currentFieldStations.length || W < 10 || H < 10) return;
+
+      // Fast low-res offscreen IDW buffer upscaled smoothly with CSS/canvas bilinear filtering
+      const step = 6;
+      const gw = Math.ceil(W / step);
+      const gh = Math.ceil(H / step);
+      const off = document.createElement('canvas');
+      off.width = gw;
+      off.height = gh;
+      const octx = off.getContext('2d');
+      const img = octx.createImageData(gw, gh);
+      const pts = currentFieldStations.map(s => {
+        const p = map.latLngToContainerPoint([s.lat, s.lon]);
+        return { x: p.x, y: p.y, rain: s.rainVal || 0 };
+      });
+      const anyWet = pts.some(p => p.rain >= (currentFrameIs3h ? 0.1 : 1.0));
+      if (!anyWet) return;
+
+      const maxDist2 = 165 * 165;
+      for (let gy = 0; gy < gh; gy++) {
+        const py = gy * step + step * 0.5;
+        for (let gx = 0; gx < gw; gx++) {
+          const px = gx * step + step * 0.5;
+          let num = 0, den = 0, minD2 = 1e12;
+          for (let i = 0; i < pts.length; i++) {
+            const dx = px - pts[i].x, dy = py - pts[i].y;
+            const d2 = dx * dx + dy * dy + 220;
+            if (d2 < minD2) minD2 = d2;
+            const w = 1.0 / (d2 * Math.sqrt(d2));
+            num += w * pts[i].rain;
+            den += w;
+          }
+          if (minD2 > maxDist2) continue;
+          const fade = Math.max(0, 1.0 - Math.sqrt(minD2) / 165);
+          const v = den > 0 ? (num / den) : 0;
+          const [r, g, b, a] = idwRainColor(v, currentFrameIs3h);
+          if (a > 0) {
+            const idx = (gy * gw + gx) * 4;
+            img.data[idx] = r;
+            img.data[idx + 1] = g;
+            img.data[idx + 2] = b;
+            img.data[idx + 3] = Math.round(a * Math.min(1, fade * 1.45));
+          }
+        }
+      }
+      octx.putImageData(img, 0, 0);
+
+      ctx.save();
+      clipToNWIndia(ctx);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(off, 0, 0, W, H);
+      ctx.restore();
+    }
+
+    function sampleWindUV(px, py, ptsScreen) {
+      let su = 0, sv = 0, den = 0, minD2 = 1e12;
+      for (let i = 0; i < ptsScreen.length; i++) {
+        const dx = px - ptsScreen[i].x, dy = py - ptsScreen[i].y;
+        const d2 = dx * dx + dy * dy + 400;
+        if (d2 < minD2) minD2 = d2;
+        const w = 1.0 / (d2 * 1.0);
+        su += w * ptsScreen[i].u;
+        sv += w * ptsScreen[i].v;
+        den += w;
+      }
+      if (den <= 0 || minD2 > 220 * 220) return null;
+      return [su / den, sv / den];
+    }
+
+    function resetWindParticles() {
+      const cv = document.getElementById('windFlowCanvas');
+      if (!cv) return;
+      const W = cv.width, H = cv.height;
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0, 0, W, H);
+      const count = W < 420 ? 170 : 280;
+      windParticles = Array.from({ length: count }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        age: Math.floor(Math.random() * 65),
+        maxAge: 45 + Math.floor(Math.random() * 55),
+      }));
+    }
+
+    function rebuildWindScreenPoints() {
+      if (!map || !currentFieldStations.length) {
+        windPtsScreen = [];
+        return;
+      }
+      windPtsScreen = currentFieldStations
+        .filter(s => s.flowDeg !== null && s.flowDeg !== undefined && (s.wsKmh || 0) >= 0.5)
+        .map(s => {
+          const p = map.latLngToContainerPoint([s.lat, s.lon]);
+          const rad = ((s.flowDeg || 0) - 90) * Math.PI / 180.0; // compass flow deg -> canvas x/y
+          const spd = Math.max(2.0, Math.min(35.0, s.wsKmh || 0));
+          return { x: p.x, y: p.y, u: Math.cos(rad) * spd, v: Math.sin(rad) * spd };
+        });
+    }
+
+    function ensureWindAnimation() {
+      if (windAnimRaf) cancelAnimationFrame(windAnimRaf);
+      windAnimRaf = null;
+      const cv = document.getElementById('windFlowCanvas');
+      if (!cv || !map) return;
+      syncOverlayCanvases();
+      const showFlow = document.getElementById('ovWindFlow')?.checked;
+      const forecastVisible = !document.getElementById('panel-forecast').classList.contains('hidden');
+      if (!showFlow || !forecastVisible || !currentFieldStations.length) {
+        cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+        return;
+      }
+      rebuildWindScreenPoints();
+      if (!windPtsScreen.length) {
+        cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+        return;
+      }
+      if (!windParticles.length) resetWindParticles();
+
+      const ctx = cv.getContext('2d');
+      const tick = () => {
+        if (!document.getElementById('ovWindFlow')?.checked || document.getElementById('panel-forecast').classList.contains('hidden')) {
+          windAnimRaf = null;
+          return;
+        }
+        if (document.hidden) {
+          windAnimRaf = requestAnimationFrame(tick);
+          return;
+        }
+        const W = cv.width, H = cv.height;
+        const ptsScreen = windPtsScreen;
+
+        // Fade previous particle trails cleanly (transparent fade using destination-out!)
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+
+        const dark = isDark();
+        ctx.lineWidth = 1.45;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < windParticles.length; i++) {
+          const pt = windParticles[i];
+          if (pt.age >= pt.maxAge || pt.x < 0 || pt.x > W || pt.y < 0 || pt.y > H) {
+            pt.x = Math.random() * W;
+            pt.y = Math.random() * H;
+            pt.age = 0;
+            pt.maxAge = 45 + Math.floor(Math.random() * 55);
+          }
+          const uv = sampleWindUV(pt.x, pt.y, ptsScreen);
+          if (!uv) {
+            pt.age = pt.maxAge;
+            continue;
+          }
+          const [u, v] = uv;
+          const spd = Math.hypot(u, v);
+          const scale = 0.085;
+          const nx = pt.x + u * scale;
+          const ny = pt.y + v * scale;
+
+          let stroke;
+          if (spd >= 24) stroke = dark ? 'rgba(248,113,113,0.92)' : 'rgba(220,38,38,0.88)';
+          else if (spd >= 16) stroke = dark ? 'rgba(251,191,36,0.90)' : 'rgba(217,119,6,0.86)';
+          else if (spd >= 9) stroke = dark ? 'rgba(45,212,191,0.88)' : 'rgba(13,148,136,0.84)';
+          else stroke = dark ? 'rgba(52,211,153,0.80)' : 'rgba(5,150,105,0.78)';
+
+          ctx.strokeStyle = stroke;
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(nx, ny);
+          ctx.stroke();
+
+          pt.x = nx;
+          pt.y = ny;
+          pt.age += 1;
+        }
+        windAnimRaf = requestAnimationFrame(tick);
+      };
+      windAnimRaf = requestAnimationFrame(tick);
+    }
+
     function renderMap() {
       if (!overviewData || !markersLayer) return;
       rainLayer.clearLayers();
@@ -764,14 +1040,16 @@
       const rainModel = document.getElementById('mapRainModel').value;
       const rainModelNames = {
         ml: 'Stacked ML',
-        ecmwf_ifs: 'ECMWF IFS ★',
+        ecmwf_ifs: 'ECMWF IFS 9km ★',
         ecmwf_aifs: 'ECMWF AIFS',
-        icon: 'DWD ICON',
+        icon: 'DWD ICON 13km',
         gfs: 'NOAA GFS',
         gem: 'CMC GEM',
       };
 
       const frame = (!mapSummaryMode && mapFrames.length) ? mapFrames[mapFrameIdx] : null;
+      currentFrameIs3h = Boolean(frame);
+      currentFieldStations = [];
       document.getElementById('mapFrameLabel').textContent = frame
         ? `${frame.ist_label} · Rain source: ${rainModelNames[rainModel]}`
         : `7-Day Total Rain (${rainModelNames[rainModel]}) & Live IMD`;
@@ -819,29 +1097,20 @@
         const fromDeg = frame ? pt.from_deg : (mapFrames[0]?.points?.[s.station_id]?.from_deg ?? null);
         const cardinal = frame ? (pt.cardinal || '—') : (mapFrames[0]?.points?.[s.station_id]?.cardinal || '—');
 
-        // 1. Colored Meteorological Rain Footprint Layer (Cobalt Blue -> Heavy Violet)
-        const rainThresh = frame ? 0.12 : 1.5;
+        // Store point in continuous field buffer for smooth rain radar + animated wind flow canvas
+        currentFieldStations.push({ lat: s.lat, lon: s.lon, rainVal, wsKmh, flowDeg });
+
+        // 1. Optional subtle rain peak ring on active heavy cores (main smooth field is drawn on #rainFieldCanvas!)
+        const rainThresh = frame ? 1.5 : 15.0;
         if (showRain && rainVal >= rainThresh) {
-          const norm = frame ? Math.min(1.0, rainVal / 8.0) : Math.min(1.0, rainVal / 55.0);
           const rCol = rainRampColor(rainVal, Boolean(frame));
-          const outerRadiusM = (22000 + norm * 42000);
-          const innerRadiusM = outerRadiusM * 0.50;
           L.circle([s.lat, s.lon], {
-            radius: outerRadiusM,
+            radius: 18000,
             stroke: true,
             color: rCol,
             weight: 0.9,
-            opacity: 0.35 + norm * 0.35,
-            dashArray: '3 3',
-            fillColor: rCol,
-            fillOpacity: 0.12 + norm * 0.18,
-            interactive: false,
-          }).addTo(rainLayer);
-          L.circle([s.lat, s.lon], {
-            radius: innerRadiusM,
-            stroke: false,
-            fillColor: rCol,
-            fillOpacity: 0.22 + norm * 0.28,
+            opacity: 0.45,
+            fill: false,
             interactive: false,
           }).addTo(rainLayer);
         }
@@ -929,6 +1198,10 @@
         dot.addTo(markersLayer);
       });
 
+      // Render smooth IDW rain coverage field & start/update animated Windy-style wind particles
+      drawRainFieldCanvas();
+      ensureWindAnimation();
+
       const legendEl = document.getElementById('mapLegend');
       const swatches = {
         rain: `<span class="flex items-center gap-2 flex-wrap">
@@ -936,7 +1209,7 @@
           <span><b style="color:#3b82f6;">■</b> Light</span>
           <span><b style="color:#1d4ed8;">■</b> Mod</span>
           <span><b style="color:#6d28d9;">■</b> Heavy WD</span>
-          <span class="ml-2">Wind: <b style="color:#059669;">→</b>&lt;16 <b style="color:#d97706;">→</b>16–24 <b style="color:#dc2626;">→</b>&gt;24 km/h</span>
+          <span class="ml-2">Wind Flow: <b style="color:#059669;">~</b>&lt;9 <b style="color:#0d9488;">~</b>9–16 <b style="color:#d97706;">~</b>16–24 <b style="color:#dc2626;">~</b>&gt;24 km/h</span>
         </span>`,
         wind: `<span class="flex items-center gap-2 flex-wrap">
           <span>10m Wind (km/h):</span>
@@ -1238,7 +1511,7 @@
       ];
       if (showRaw) {
         [
-          ['ecmwf_ifs_t2m', 'ECMWF IFS ★', pal.ecmwfIfs, 'solid', 2.0],
+          ['ecmwf_ifs_t2m', 'ECMWF IFS 9km ★', pal.ecmwfIfs, 'solid', 2.0],
           ['ecmwf_aifs_t2m', 'ECMWF AIFS', pal.ecmwfAifs, 'solid', 1.3],
           ['icon_t2m', 'DWD ICON', pal.icon, 'solid', 1.3],
           ['gfs_t2m', 'NOAA GFS', pal.gfs, 'dashed', 1.2],
@@ -1285,7 +1558,7 @@
       const showModelRain = document.getElementById('toggleModelRain').checked;
       const pSeries = [
         { name: 'Stacked ML Rain', type: 'bar', data: rows.map(r => r.pred_precip_3h), itemStyle: { color: pal.rainBar, borderRadius: [2, 2, 0, 0] } },
-        { name: 'ECMWF IFS ★', type: 'line', data: rows.map(r => r.ecmwf_ifs_precip_3h), smooth: false, showSymbol: false, lineStyle: { width: 2.0, color: pal.ecmwfIfs }, itemStyle: { color: pal.ecmwfIfs } },
+        { name: 'ECMWF IFS 9km ★', type: 'line', data: rows.map(r => r.ecmwf_ifs_precip_3h), smooth: false, showSymbol: false, lineStyle: { width: 2.0, color: pal.ecmwfIfs }, itemStyle: { color: pal.ecmwfIfs } },
         { name: 'Calibrated PoP %', type: 'line', yAxisIndex: 1, data: rows.map(r => r.pred_pop_3h !== null ? Number((r.pred_pop_3h * 100).toFixed(1)) : null), smooth: true, showSymbol: false, lineStyle: { width: 2, color: pal.accentPop }, itemStyle: { color: pal.accentPop } },
       ];
       if (showModelRain) {
