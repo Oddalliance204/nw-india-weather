@@ -548,7 +548,7 @@ def get_synoptic_wind_grid() -> Any:
     p = DATA_DIR / "live_forecasts" / "synoptic_wind_grid.json"
     if not p.exists():
         return {"points": [], "frames": [], "frame_count": 0}
-    return FileResponse(p, media_type="application/json", headers={"Cache-Control": "public, max-age=1800"})
+    return FileResponse(p, media_type="application/json", headers={"Cache-Control": "public, max-age=600"})
 
 
 @app.get("/api/geo/india-states")

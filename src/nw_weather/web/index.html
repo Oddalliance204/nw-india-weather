@@ -1832,6 +1832,25 @@
       }
     }
 
+    function applyOverviewChrome(ov) {
+      document.getElementById('initPill').textContent = `Init: ${ov.init_time_ist}`;
+      document.getElementById('initPill').title = `Auto-refresh: ON (every 10 min) · Last checked ${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST`;
+      document.getElementById('modelsPill').textContent = `${ov.live_models.map(m => m.replace('ecmwf_', '').toUpperCase()).join(' · ')}`;
+
+      document.getElementById('wdRibbon').innerHTML = ov.wd_top_precip_stations.map(s => `
+        <button onclick="selectStation('${s.station_id}')" class="btn px-2.5 py-1 rounded text-xs">
+          <b>${s.name}</b> <span class="mono">${fmt(s.total_7d_rain_mm, 1, ' mm')}</span> <span class="mono" style="color: var(--ink-muted);">(${fmt(s.max_7d_pop_pct, 0, '%')})</span>
+        </button>`).join('');
+
+      document.getElementById('quickCities').innerHTML = QUICK_IDS.map(id => {
+        const st = ov.stations.find(s => s.station_id === id);
+        if (!st) return '';
+        return `<button onclick="switchTab('forecast'); selectStation('${id}')" class="btn px-2 py-0.5 rounded text-[11px]">
+          ${st.name.split(' ')[0]} <span class="mono font-semibold">${fmt(st.imd_current_temp_c, 0, '°')}</span>
+        </button>`;
+      }).join('');
+    }
+
     async function loadOverview() {
       const [ovResp, mfResp] = await Promise.all([fetch('/api/overview'), fetch('/api/map-frames')]);
       overviewData = await ovResp.json();
@@ -1848,28 +1867,74 @@
       mapFrameIdx = startIdx;
       slider.value = startIdx;
 
-      document.getElementById('initPill').textContent = `Init: ${overviewData.init_time_ist}`;
-      document.getElementById('modelsPill').textContent = `${overviewData.live_models.map(m => m.replace('ecmwf_', '').toUpperCase()).join(' · ')}`;
-
-      document.getElementById('wdRibbon').innerHTML = overviewData.wd_top_precip_stations.map(s => `
-        <button onclick="selectStation('${s.station_id}')" class="btn px-2.5 py-1 rounded text-xs">
-          <b>${s.name}</b> <span class="mono">${fmt(s.total_7d_rain_mm, 1, ' mm')}</span> <span class="mono" style="color: var(--ink-muted);">(${fmt(s.max_7d_pop_pct, 0, '%')})</span>
-        </button>`).join('');
-
-      document.getElementById('quickCities').innerHTML = QUICK_IDS.map(id => {
-        const st = overviewData.stations.find(s => s.station_id === id);
-        if (!st) return '';
-        return `<button onclick="switchTab('forecast'); selectStation('${id}')" class="btn px-2 py-0.5 rounded text-[11px]">
-          ${st.name.split(' ')[0]} <span class="mono font-semibold">${fmt(st.imd_current_temp_c, 0, '°')}</span>
-        </button>`;
-      }).join('');
-
+      applyOverviewChrome(overviewData);
       populateCompareDropdowns();
       renderRegionFilters();
       renderStationList();
       renderMapMarkers();
       await selectStation(currentStationId);
+      lastAutoRefreshMs = Date.now();
     }
+
+    // --- Silent Auto-Refresh (keeps live IMD temps & new 6h model cycles fresh without F5!) ---
+    let lastAutoRefreshMs = 0;
+    const AUTO_REFRESH_MS = 10 * 60 * 1000; // 10 minutes
+    async function silentAutoRefresh() {
+      if (document.hidden || !overviewData) return;
+      try {
+        const prevInit = overviewData.init_time_utc;
+        const ovResp = await fetch('/api/overview');
+        if (!ovResp.ok) return;
+        const freshOv = await ovResp.json();
+        overviewData = freshOv;
+        lastAutoRefreshMs = Date.now();
+        applyOverviewChrome(freshOv);
+        renderStationList();
+
+        const initChanged = freshOv.init_time_utc && freshOv.init_time_utc !== prevInit;
+        if (initChanged) {
+          // Brand-new 6h forecast cycle landed — silently refresh map frames, wind grid & city chart!
+          const [mfResp, gridResp] = await Promise.all([
+            fetch('/api/map-frames'),
+            fetch('/api/synoptic-wind-grid').catch(() => null),
+          ]);
+          if (mfResp.ok) {
+            const mfData = await mfResp.json();
+            mapFrames = mfData.frames || [];
+            const slider = document.getElementById('mapTimeSlider');
+            slider.max = Math.max(0, mapFrames.length - 1);
+            mapFrameIdx = Math.min(mapFrameIdx, Math.max(0, mapFrames.length - 1));
+            slider.value = mapFrameIdx;
+          }
+          if (gridResp && gridResp.ok) {
+            const g = await gridResp.json();
+            if (g && g.points?.length && g.frames?.length) {
+              synopticWindGrid = prepareSynopticGrid(g);
+            }
+          }
+          renderMap(true);
+          await selectStation(currentStationId);
+        } else if (currentCityPayload) {
+          // Only refresh active city's live IMD temp readout without flashing charts
+          const liveSt = freshOv.stations.find(s => s.station_id === currentStationId);
+          if (liveSt && currentCityPayload.imd) {
+            currentCityPayload.imd.imd_current_temp_c = liveSt.imd_current_temp_c;
+            currentCityPayload.imd.imd_current_rh_pct = liveSt.imd_current_rh_pct ?? currentCityPayload.imd.imd_current_rh_pct;
+            currentCityPayload.imd.imd_current_wind_kmh = liveSt.imd_current_wind_kmh ?? currentCityPayload.imd.imd_current_wind_kmh;
+            currentCityPayload.imd.imd_obs_time = liveSt.imd_obs_time ?? currentCityPayload.imd.imd_obs_time;
+            currentCityPayload.imd.imd_source = liveSt.imd_source ?? currentCityPayload.imd.imd_source;
+            renderCityHeaderAndCards();
+          }
+        }
+      } catch (_) {}
+    }
+
+    setInterval(silentAutoRefresh, AUTO_REFRESH_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && Date.now() - lastAutoRefreshMs >= AUTO_REFRESH_MS) {
+        silentAutoRefresh();
+      }
+    });
 
     async function selectStation(stationId) {
       currentStationId = stationId;
