@@ -79,12 +79,17 @@ def index() -> Any:
     return FileResponse(html_path)
 
 
+@app.get("/healthz")
+def healthz() -> dict[str, str]:
+    return {"status": "ok"}
+
+
 @app.get("/api/overview")
 def get_overview() -> dict[str, Any]:
     stations_df = load_stations_df()
     f3h = _load_forecast_3h()
     daily = _load_daily()
-    imd_df = load_cached_imd(max_age_minutes=30)
+    imd_df = load_cached_imd(max_age_minutes=5)
 
     init_utc = pd.to_datetime(f3h["init_time_utc"].iloc[0], utc=True)
     init_ist = init_utc + pd.Timedelta(hours=5, minutes=30)
@@ -175,7 +180,7 @@ def get_station_forecast(station_id: str) -> dict[str, Any]:
     daily = _load_daily()
     daily_sub = daily[daily["station_id"] == station_id].sort_values("ist_date").copy()
 
-    imd_df = load_cached_imd(max_age_minutes=30)
+    imd_df = load_cached_imd(max_age_minutes=5)
     imd_rec: dict[str, Any] = {}
     if not imd_df.empty:
         m = imd_df[imd_df["station_id"] == station_id]
@@ -337,7 +342,7 @@ def compare_stations(a: str = Query("IN_DEL_SAF"), b: str = Query("IN_SXR")) -> 
 
 @app.get("/api/imd/major-cities")
 def get_imd_major_cities() -> dict[str, Any]:
-    imd_df = load_cached_imd(max_age_minutes=30)
+    imd_df = load_cached_imd(max_age_minutes=5)
     f3h = _load_forecast_3h()
     daily = _load_daily()
     first_date = sorted(daily["ist_date"].unique())[0]
