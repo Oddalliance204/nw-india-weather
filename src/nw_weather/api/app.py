@@ -456,6 +456,15 @@ def get_map_frames() -> dict[str, Any]:
             fl = None if pd.isna(r.flow_deg) else round(float(r.flow_deg), 1)
             fr = None if pd.isna(r.from_deg) else round(float(r.from_deg), 1)
             ws_ms = None if pd.isna(r.pred_ws10m_mean) else float(r.pred_ws10m_mean)
+            # Multi-level upper-air winds from GFS: [ws_kmh, flow_deg, from_deg]
+            levels: dict[str, list[Any]] = {}
+            for p_lvl in ("850", "700", "500", "300"):
+                lv_ws = getattr(r, f"ws{p_lvl}", None)
+                lv_wd = getattr(r, f"wd{p_lvl}", None)
+                if lv_ws is not None and lv_wd is not None and not pd.isna(lv_ws) and not pd.isna(lv_wd):
+                    lv_from = (float(lv_wd) + 360.0) % 360.0
+                    lv_flow = (lv_from + 180.0) % 360.0
+                    levels[p_lvl] = [round(float(lv_ws) * 3.6, 1), round(lv_flow, 1), round(lv_from, 1)]
             pts[str(r.station_id)] = {
                 "t2m": _clean_val(r.pred_t2m_mean),
                 "rain": _clean_val(r.pred_precip_3h),
@@ -471,6 +480,7 @@ def get_map_frames() -> dict[str, Any]:
                 "from_deg": fr,
                 "cardinal": _deg_to_cardinal(fr),
                 "mslp": _clean_val(getattr(r, "mslp_ens_mean", None)),
+                "w_lvl": levels,
             }
         frames.append(
             {

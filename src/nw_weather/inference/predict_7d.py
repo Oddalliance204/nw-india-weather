@@ -188,15 +188,23 @@ def run_live_inference() -> tuple[pd.DataFrame, pd.DataFrame]:
         float(out["pred_precip_3h"].sum()),
     )
 
-    # Upper-air WD & fog-inversion diagnostics
+    # Upper-air WD, fog-inversion & multi-level pressure-wind diagnostics (850/700/500/300 hPa)
+    upper_keep = [
+        "t850", "z500", "rh700", "cape",
+        "ws850", "wd850", "ws700", "wd700",
+        "ws500", "wd500", "ws300", "wd300",
+    ]
     if not live_upper.empty:
-        u_cols = ["station_id", "valid_time_utc"] + [c for c in ["t850", "z500", "rh700", "cape"] if c in live_upper.columns]
+        u_cols = ["station_id", "valid_time_utc"] + [c for c in upper_keep if c in live_upper.columns]
         u_sub = live_upper[u_cols].drop_duplicates(subset=["station_id", "valid_time_utc"]).copy()
         u_sub["valid_time_utc"] = pd.to_datetime(u_sub["valid_time_utc"], utc=True)
         out = out.merge(u_sub, on=["station_id", "valid_time_utc"], how="left")
         out["inversion_index_c"] = (out["t850"] - out["pred_t2m_mean"]) if "t850" in out.columns else np.nan
     else:
-        for c in ("t850", "z500", "rh700", "cape", "inversion_index_c"):
+        for c in upper_keep + ["inversion_index_c"]:
+            out[c] = np.nan
+    for c in upper_keep:
+        if c not in out.columns:
             out[c] = np.nan
 
     # IST presentation timestamps

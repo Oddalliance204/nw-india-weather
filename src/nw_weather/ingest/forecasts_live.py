@@ -38,6 +38,14 @@ UPPER_VARS = [
     "geopotential_height_500hPa",
     "relative_humidity_700hPa",
     "cape",
+    "wind_speed_850hPa",
+    "wind_direction_850hPa",
+    "wind_speed_700hPa",
+    "wind_direction_700hPa",
+    "wind_speed_500hPa",
+    "wind_direction_500hPa",
+    "wind_speed_300hPa",
+    "wind_direction_300hPa",
 ]
 
 SHORT_MAP = {
@@ -54,6 +62,14 @@ SHORT_MAP = {
     "geopotential_height_500hPa": "z500",
     "relative_humidity_700hPa": "rh700",
     "cape": "cape",
+    "wind_speed_850hPa": "ws850",
+    "wind_direction_850hPa": "wd850",
+    "wind_speed_700hPa": "ws700",
+    "wind_direction_700hPa": "wd700",
+    "wind_speed_500hPa": "ws500",
+    "wind_direction_500hPa": "wd500",
+    "wind_speed_300hPa": "ws300",
+    "wind_direction_300hPa": "wd300",
 }
 
 
@@ -159,6 +175,7 @@ def fetch_live_forecasts(batch_size: int = 5) -> tuple[pd.DataFrame, pd.DataFram
             "models": "gfs_global",
             "past_days": 2,
             "forecast_days": 8,
+            "wind_speed_unit": "ms",
             "timezone": "UTC",
         }
         try:

@@ -206,6 +206,13 @@
                 </label>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
+                <select id="mapWindLevel" onchange="const cv=document.getElementById('windFlowCanvas'); if(cv) cv.getContext('2d').clearRect(0,0,cv.width,cv.height); resetWindParticles(); renderMap();" class="btn rounded px-1.5 py-0.5 text-[11px] font-medium max-w-full" title="Choose wind altitude level">
+                  <option value="10m">Wind: 10m Surface</option>
+                  <option value="850">Wind: 850 hPa (~1.5 km)</option>
+                  <option value="700">Wind: 700 hPa (~3 km)</option>
+                  <option value="500">Wind: 500 hPa (~5.5 km WD)</option>
+                  <option value="300">Wind: 300 hPa (~9 km Jet)</option>
+                </select>
                 <select id="mapRainModel" onchange="renderMap()" class="btn rounded px-1.5 py-0.5 text-[11px] font-medium max-w-full" title="Choose rainfall model source for map">
                   <option value="ml">Rain: Stacked ML</option>
                   <option value="ecmwf_ifs">Rain: ECMWF IFS 9km ★</option>
@@ -749,16 +756,47 @@
       }, 650);
     }
 
-    function windArrowSvg(flowDeg, wsKmh, inkColor) {
-      const len = Math.max(13, Math.min(28, 11 + (wsKmh || 0) * 0.65));
-      const strokeW = (wsKmh || 0) >= 22 ? 2.2 : ((wsKmh || 0) >= 12 ? 1.7 : 1.3);
+    const WIND_LEVEL_CFG = {
+      '10m': { label: '10m Surface', short: '10m', stops: [9, 16, 24, 34], driftMax: 35, scale: 0.14, minSpd: 3.5 },
+      '850': { label: '850 hPa (~1.5 km)', short: '850 hPa', stops: [18, 32, 48, 65], driftMax: 70, scale: 0.085, minSpd: 6 },
+      '700': { label: '700 hPa (~3 km)', short: '700 hPa', stops: [25, 45, 65, 90], driftMax: 95, scale: 0.068, minSpd: 8 },
+      '500': { label: '500 hPa (~5.5 km WD)', short: '500 hPa', stops: [40, 65, 95, 130], driftMax: 130, scale: 0.052, minSpd: 12 },
+      '300': { label: '300 hPa (~9 km Jet)', short: '300 hPa', stops: [60, 95, 135, 180], driftMax: 185, scale: 0.038, minSpd: 16 },
+    };
+
+    function getWindLevel() {
+      return document.getElementById('mapWindLevel')?.value || '10m';
+    }
+
+    function degToCardinal(deg) {
+      if (deg === null || deg === undefined || isNaN(deg)) return '—';
+      const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+      return dirs[Math.floor(((deg + 11.25) % 360) / 22.5)];
+    }
+
+    function windSpeedColor(wsKmh, lvl) {
+      const cfg = WIND_LEVEL_CFG[lvl || getWindLevel()] || WIND_LEVEL_CFG['10m'];
+      const [s1, s2, s3, s4] = cfg.stops;
+      const v = wsKmh || 0;
+      if (v >= s4) return '#9333ea'; // Jet / Gale Violet
+      if (v >= s3) return '#dc2626'; // Strong Red
+      if (v >= s2) return '#d97706'; // Moderate Amber
+      if (v >= s1) return '#0d9488'; // Breezy Teal
+      return '#059669';              // Light Emerald
+    }
+
+    function windArrowSvg(flowDeg, wsKmh, inkColor, lvl) {
+      const cfg = WIND_LEVEL_CFG[lvl || getWindLevel()] || WIND_LEVEL_CFG['10m'];
+      const norm = Math.min(1.0, (wsKmh || 0) / cfg.stops[2]);
+      const len = 13 + norm * 15;
+      const strokeW = norm >= 0.9 ? 2.2 : (norm >= 0.5 ? 1.7 : 1.35);
       const yTop = 18 - len / 2;
       const yBot = 18 + len / 2;
       let barbs = '';
-      if ((wsKmh || 0) >= 15) {
+      if (norm >= 0.6) {
         barbs += `<line x1="18" y1="${yBot - 2}" x2="23" y2="${yBot + 1}" stroke="${inkColor}" stroke-width="1.4" stroke-linecap="round"/>`;
       }
-      if ((wsKmh || 0) >= 25) {
+      if (norm >= 1.0) {
         barbs += `<line x1="18" y1="${yBot - 5.5}" x2="23.5" y2="${yBot - 2.5}" stroke="${inkColor}" stroke-width="1.4" stroke-linecap="round"/>`;
       }
       return `
@@ -767,13 +805,6 @@
           <polygon points="18,${yTop - 1} 14.5,${yTop + 5.5} 21.5,${yTop + 5.5}" fill="${inkColor}" />
           ${barbs}
         </svg>`;
-    }
-
-    function windSpeedColor(wsKmh) {
-      if ((wsKmh || 0) >= 24) return '#dc2626';
-      if ((wsKmh || 0) >= 16) return '#d97706';
-      if ((wsKmh || 0) >= 9)  return '#0d9488';
-      return '#059669';
     }
 
     function tempRampColor(t) {
@@ -953,12 +984,13 @@
         windPtsScreen = [];
         return;
       }
+      const cfg = WIND_LEVEL_CFG[getWindLevel()] || WIND_LEVEL_CFG['10m'];
       windPtsScreen = currentFieldStations
         .filter(s => s.flowDeg !== null && s.flowDeg !== undefined && (s.wsKmh || 0) >= 0.3)
         .map(s => {
           const p = map.latLngToContainerPoint([s.lat, s.lon]);
           const rad = ((s.flowDeg || 0) - 90) * Math.PI / 180.0; // compass flow deg -> canvas x/y
-          const spd = Math.max(3.5, Math.min(35.0, s.wsKmh || 0));
+          const spd = Math.max(cfg.minSpd, Math.min(cfg.driftMax, s.wsKmh || 0));
           return { x: p.x, y: p.y, u: Math.cos(rad) * spd, v: Math.sin(rad) * spd };
         });
     }
@@ -1003,6 +1035,8 @@
         ctx.restore();
 
         const dark = isDark();
+        const cfg = WIND_LEVEL_CFG[getWindLevel()] || WIND_LEVEL_CFG['10m'];
+        const [s1, s2, s3, s4] = cfg.stops;
         ctx.lineWidth = 1.8;
         ctx.lineCap = 'round';
         for (let i = 0; i < windParticles.length; i++) {
@@ -1020,14 +1054,14 @@
           }
           const [u, v] = uv;
           const spd = Math.hypot(u, v);
-          const scale = 0.14;
-          const nx = pt.x + u * scale;
-          const ny = pt.y + v * scale;
+          const nx = pt.x + u * cfg.scale;
+          const ny = pt.y + v * cfg.scale;
 
           let stroke;
-          if (spd >= 24) stroke = dark ? 'rgba(248,113,113,0.96)' : 'rgba(220,38,38,0.92)';
-          else if (spd >= 16) stroke = dark ? 'rgba(251,191,36,0.94)' : 'rgba(217,119,6,0.90)';
-          else if (spd >= 9) stroke = dark ? 'rgba(45,212,191,0.92)' : 'rgba(13,148,136,0.88)';
+          if (spd >= s4) stroke = dark ? 'rgba(192,132,252,0.96)' : 'rgba(147,51,234,0.92)';
+          else if (spd >= s3) stroke = dark ? 'rgba(248,113,113,0.96)' : 'rgba(220,38,38,0.92)';
+          else if (spd >= s2) stroke = dark ? 'rgba(251,191,36,0.94)' : 'rgba(217,119,6,0.90)';
+          else if (spd >= s1) stroke = dark ? 'rgba(45,212,191,0.92)' : 'rgba(13,148,136,0.88)';
           else stroke = dark ? 'rgba(52,211,153,0.88)' : 'rgba(5,150,105,0.84)';
 
           ctx.strokeStyle = stroke;
@@ -1058,6 +1092,8 @@
       const showRain = document.getElementById('ovRain').checked;
       const showLabels = document.getElementById('ovLabels').checked;
       const rainModel = document.getElementById('mapRainModel').value;
+      const windLvl = getWindLevel();
+      const windCfg = WIND_LEVEL_CFG[windLvl] || WIND_LEVEL_CFG['10m'];
       const rainModelNames = {
         ml: 'Stacked ML',
         ecmwf_ifs: 'ECMWF IFS 9km ★',
@@ -1070,9 +1106,10 @@
       const frame = (!mapSummaryMode && mapFrames.length) ? mapFrames[mapFrameIdx] : null;
       currentFrameIs3h = Boolean(frame);
       currentFieldStations = [];
+      const lvlTag = windLvl === '10m' ? '' : ` · Wind: ${windCfg.short}`;
       document.getElementById('mapFrameLabel').textContent = frame
-        ? `${frame.ist_label} · Rain source: ${rainModelNames[rainModel]}`
-        : `7-Day Total Rain (${rainModelNames[rainModel]}) & Live IMD`;
+        ? `${frame.ist_label} · Rain: ${rainModelNames[rainModel]}${lvlTag}`
+        : `7-Day Total Rain (${rainModelNames[rainModel]})${lvlTag}`;
       document.getElementById('mapLeadTag').textContent = frame ? `+${frame.lead_hours}h` : '7d';
 
       // Update live floating Datastamp overlay inside the map
@@ -1084,12 +1121,12 @@
           const utcDate = new Date(frame.valid_time_utc);
           const utcStr = utcDate.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
           stampValidEl.textContent = `VALID: ${frame.ist_label.toUpperCase()} (+${frame.lead_hours}H)`;
-          stampUtcEl.textContent = `${utcStr} · ${rainModelNames[rainModel]}`;
+          stampUtcEl.textContent = `${utcStr} · ${windCfg.short.toUpperCase()} WIND · ${rainModelNames[rainModel]}`;
         } else {
           const firstF = mapFrames[0]?.ist_label || '';
           const lastF = mapFrames[mapFrames.length - 1]?.ist_label || '';
           stampValidEl.textContent = `7-DAY TOTAL (${rainModelNames[rainModel].toUpperCase()})`;
-          stampUtcEl.textContent = `${firstF.replace(' IST','')} → ${lastF}`;
+          stampUtcEl.textContent = `${firstF.replace(' IST','')} → ${lastF} · ${windCfg.short.toUpperCase()} WIND`;
         }
         stampInitEl.textContent = `INIT: ${overviewData.init_time_ist} · PHASE 2C`;
       }
@@ -1112,10 +1149,21 @@
 
         const popVal = frame ? (pt.pop || 0) : (s.max_7d_pop_pct || 0);
         const tempVal = frame ? pt.t2m : (s.imd_current_temp_c ?? s.t2m_max_c);
-        const wsKmh = frame ? (pt.ws_kmh || 0) : ((s.max_7d_wind_ms || 0) * 3.6);
-        const flowDeg = frame ? pt.flow_deg : (mapFrames[0]?.points?.[s.station_id]?.flow_deg ?? null);
-        const fromDeg = frame ? pt.from_deg : (mapFrames[0]?.points?.[s.station_id]?.from_deg ?? null);
-        const cardinal = frame ? (pt.cardinal || '—') : (mapFrames[0]?.points?.[s.station_id]?.cardinal || '—');
+        // Resolve selected wind altitude level (10m Surface or GFS 850/700/500/300 hPa)
+        const refPt = frame ? pt : (mapFrames[0]?.points?.[s.station_id] || {});
+        const lvlVec = (windLvl !== '10m') ? (refPt.w_lvl?.[windLvl] || null) : null;
+        let wsKmh, flowDeg, fromDeg, cardinal;
+        if (lvlVec) {
+          [wsKmh, flowDeg, fromDeg] = lvlVec;
+          cardinal = degToCardinal(fromDeg);
+        } else if (windLvl === '10m') {
+          wsKmh = frame ? (pt.ws_kmh || 0) : ((s.max_7d_wind_ms || 0) * 3.6);
+          flowDeg = frame ? pt.flow_deg : (mapFrames[0]?.points?.[s.station_id]?.flow_deg ?? null);
+          fromDeg = frame ? pt.from_deg : (mapFrames[0]?.points?.[s.station_id]?.from_deg ?? null);
+          cardinal = frame ? (pt.cardinal || '—') : (mapFrames[0]?.points?.[s.station_id]?.cardinal || '—');
+        } else {
+          wsKmh = 0; flowDeg = null; fromDeg = null; cardinal = '—';
+        }
 
         // Store point in continuous field buffer for smooth rain radar + animated wind flow canvas
         currentFieldStations.push({ lat: s.lat, lon: s.lon, rainVal, wsKmh, flowDeg });
@@ -1135,12 +1183,12 @@
           }).addTo(rainLayer);
         }
 
-        // 2. Colored Wind Direction & Speed Vector Arrows (Emerald -> Amber -> Crimson)
+        // 2. Colored Wind Direction & Speed Vector Arrows (Emerald -> Amber -> Crimson -> Jet Violet)
         if (showWind && flowDeg !== null && flowDeg !== undefined) {
-          const wCol = windSpeedColor(wsKmh);
+          const wCol = windSpeedColor(wsKmh, windLvl);
           const wIcon = L.divIcon({
             className: '',
-            html: windArrowSvg(flowDeg, wsKmh, wCol),
+            html: windArrowSvg(flowDeg, wsKmh, wCol, windLvl),
             iconSize: [36, 36],
             iconAnchor: [18, 18],
           });
@@ -1158,8 +1206,8 @@
           fg = wet ? '#ffffff' : ink;
           border = wet ? rCol : ink;
         } else if (mapLayer === 'wind') {
-          badgeTxt = `${Math.round(wsKmh)}`;
-          const wCol = windSpeedColor(wsKmh);
+          badgeTxt = flowDeg !== null ? `${Math.round(wsKmh)}` : '—';
+          const wCol = windSpeedColor(wsKmh, windLvl);
           bg = wCol;
           fg = '#ffffff';
           border = wCol;
@@ -1210,7 +1258,7 @@
             <div class="mono">${frame ? frame.ist_label : '7-Day / Live'}</div>
             <div class="mono mt-0.5">Temp: <b>${fmt(tempVal, 1, '°C')}</b> · ${rainModelNames[rainModel]} Rain: <b>${fmt(rainVal, 1, ' mm')}</b> · PoP: <b>${fmt(popVal, 0, '%')}</b></div>
             ${frame ? `<div class="mono text-[10px]" style="color:var(--ink-muted);">IFS: ${fmt(pt.rain_ecmwf_ifs,1)} · AIFS: ${fmt(pt.rain_ecmwf_aifs,1)} · ICON: ${fmt(pt.rain_icon,1)} · GFS: ${fmt(pt.rain_gfs,1)} · GEM: ${fmt(pt.rain_gem,1)} mm</div>` : ''}
-            <div class="mono">Wind: <b>${fmt(wsKmh, 1, ' km/h')}</b> from <b>${cardinal}</b> (${fromDeg !== null && fromDeg !== undefined ? Math.round(fromDeg) + '°' : '—'})</div>
+            <div class="mono">${windCfg.short} Wind: <b>${flowDeg !== null ? fmt(wsKmh, 1, ' km/h') : '—'}</b> from <b>${cardinal}</b> (${fromDeg !== null && fromDeg !== undefined ? Math.round(fromDeg) + '°' : '—'})</div>
           </div>`,
           { direction: 'top' }
         );
@@ -1222,6 +1270,7 @@
       drawRainFieldCanvas();
       ensureWindAnimation();
 
+      const [ws1, ws2, ws3, ws4] = windCfg.stops;
       const legendEl = document.getElementById('mapLegend');
       const swatches = {
         rain: `<span class="flex items-center gap-2 flex-wrap">
@@ -1229,14 +1278,15 @@
           <span><b style="color:#3b82f6;">■</b> Light</span>
           <span><b style="color:#1d4ed8;">■</b> Mod</span>
           <span><b style="color:#6d28d9;">■</b> Heavy WD</span>
-          <span class="ml-2">Wind Flow: <b style="color:#059669;">~</b>&lt;9 <b style="color:#0d9488;">~</b>9–16 <b style="color:#d97706;">~</b>16–24 <b style="color:#dc2626;">~</b>&gt;24 km/h</span>
+          <span class="ml-2">${windCfg.short} Flow: <b style="color:#059669;">~</b>&lt;${ws1} <b style="color:#0d9488;">~</b>${ws1}–${ws2} <b style="color:#d97706;">~</b>${ws2}–${ws3} <b style="color:#dc2626;">~</b>${ws3}–${ws4} <b style="color:#9333ea;">~</b>&gt;${ws4} km/h</span>
         </span>`,
         wind: `<span class="flex items-center gap-2 flex-wrap">
-          <span>10m Wind (km/h):</span>
-          <span><b style="color:#059669;">■</b> &lt;9</span>
-          <span><b style="color:#0d9488;">■</b> 9–15</span>
-          <span><b style="color:#d97706;">■</b> 16–23</span>
-          <span><b style="color:#dc2626;">■</b> ≥24 (Gusty)</span>
+          <span>${windCfg.label} Wind (km/h):</span>
+          <span><b style="color:#059669;">■</b> &lt;${ws1}</span>
+          <span><b style="color:#0d9488;">■</b> ${ws1}–${ws2 - 1}</span>
+          <span><b style="color:#d97706;">■</b> ${ws2}–${ws3 - 1}</span>
+          <span><b style="color:#dc2626;">■</b> ${ws3}–${ws4 - 1}</span>
+          <span><b style="color:#9333ea;">■</b> ≥${ws4} (Jet)</span>
         </span>`,
         temp: `<span class="flex items-center gap-2 flex-wrap">
           <span>Temperature (°C):</span>
