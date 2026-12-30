@@ -1,12 +1,12 @@
 🌧️ Top 24h Rain — NW India (30 Dec 2026)
 
-1. Kalpa (HP): 36.0 mm
-2. Pahalgam (J&K): 19.4 mm
+1. Kalpa (HP): 22.0 mm
+2. Pahalgam (J&K): 19.0 mm
 3. Kangra (HP): 17.0 mm
-4. Mukteshwar (UK): 12.0 mm
-5. Tehri (UK): 11.0 mm
-6. Sundernagar (HP): 7.0 mm
-7. Bhuntar (HP): 5.0 mm
+4. Tehri (UK): 9.0 mm
+5. Sundernagar (HP): 7.0 mm
+6. Mukteshwar (UK): 7.0 mm
+7. Bhuntar (HP): 4.0 mm
 8. Dehradun (UK): 4.0 mm
 
 Source: IMD/WMO

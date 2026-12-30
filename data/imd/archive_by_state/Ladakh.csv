@@ -1,2 +1,2 @@
 Date,Station,WMO_ID,Elev_m,Tier,Min_C,Max_C,Avg_C,Rain_24h_mm,RH_pct,Wind_kmh,Wind_Dir,Obs_Hour_UTC
-2026-12-30,Leh,42034,3540,high_himalaya,-18.2,-4.0,-11.0,0.4,59.0,0.4,SE,6
+2026-12-30,Leh,42034,3540,high_himalaya,-18.2,-5.5,-11.2,0.0,48.0,2.2,SE,12
