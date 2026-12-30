@@ -138,6 +138,175 @@ def _deg_to_cardinal(deg: float) -> str:
     return dirs[int((deg + 11.25) // 22.5) % 16]
 
 
+def _apply_imd_daily_minmax_feedback(
+    out: pd.DataFrame,
+    stations_df: pd.DataFrame,
+    half_life_days: float = 5.0,
+    shrink_k: float = 1.5,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Stage 2B: Causal daily IMD/WMO GTS Tmin/Tmax residual feedback.
+
+    Closes microclimate blind spots (e.g., hill ridge stations like Shimla/Mukteshwar that lack
+    live airport METAR feeds, or sharp clear-sky radiative cooling nights like Amritsar) by
+    comparing immutable day-ahead ledger predictions against official IMD recorded Tmin/Tmax.
+    """
+    hist_path = DATA_DIR / "imd" / "daily_extremes_history.parquet"
+    ledger_dir = DATA_DIR / "predictions" / "ledger"
+    if not hist_path.exists() or not ledger_dir.exists():
+        return out, {"stations_adjusted": 0, "matched_station_days": 0}
+
+    imd = pd.read_parquet(hist_path)
+    if imd.empty or "obs_date" not in imd.columns:
+        return out, {"stations_adjusted": 0, "matched_station_days": 0}
+
+    # Map each forecast station -> official IMD WMO observatory
+    wmo_map: dict[str, str] = {}
+    uniq_imd = imd.drop_duplicates("wmo_id")[["wmo_id", "lat", "lon"]]
+    for _, st in stations_df.iterrows():
+        exact = uniq_imd[uniq_imd["wmo_id"] == str(st["imd_id"])]
+        if not exact.empty:
+            wmo_map[str(st["station_id"])] = str(exact.iloc[0]["wmo_id"])
+            continue
+        dists = np.hypot(uniq_imd["lat"] - float(st["lat"]), uniq_imd["lon"] - float(st["lon"]))
+        if not dists.empty:
+            idx = dists.idxmin()
+            if float(dists[idx]) <= 0.25:
+                wmo_map[str(st["station_id"])] = str(uniq_imd.loc[idx, "wmo_id"])
+
+    if not wmo_map:
+        return out, {"stations_adjusted": 0, "matched_station_days": 0}
+
+    inv_wmo: dict[str, list[str]] = {}
+    for sid, wid in wmo_map.items():
+        inv_wmo.setdefault(wid, []).append(sid)
+
+    init_max = pd.to_datetime(out["init_time_utc"].max(), utc=True)
+    init_ist = init_max + pd.Timedelta(hours=5, minutes=30)
+    today_ist_str = init_ist.strftime("%Y-%m-%d")
+
+    # Collect day-ahead frozen ledger daily min/max per (station_id, obs_date)
+    ledger_files = sorted(ledger_dir.glob("pred_*.parquet"))
+    daily_preds: list[pd.DataFrame] = []
+    for lp in ledger_files:
+        try:
+            pf = pd.read_parquet(lp, columns=["station_id", "init_time_utc", "valid_time_utc", "pred_t2m_mean"])
+        except Exception:
+            continue
+        if pf.empty:
+            continue
+        run_init = pd.to_datetime(pf["init_time_utc"].iloc[0], utc=True)
+        run_init_ist_date = (run_init + pd.Timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+        vt_ist = pd.to_datetime(pf["valid_time_utc"], utc=True) + pd.Timedelta(hours=5, minutes=30)
+        pf["obs_date"] = vt_ist.dt.strftime("%Y-%m-%d")
+        # Strictly causal day-ahead evaluation: forecast issued on a strictly prior IST day
+        pf = pf[pf["obs_date"] > run_init_ist_date]
+        if pf.empty:
+            continue
+        agg = pf.groupby(["station_id", "obs_date"], as_index=False).agg(
+            pred_min=("pred_t2m_mean", "min"),
+            pred_max=("pred_t2m_mean", "max"),
+        )
+        agg["run_init"] = run_init
+        daily_preds.append(agg)
+
+    if not daily_preds:
+        return out, {"stations_adjusted": 0, "matched_station_days": 0}
+
+    pred_days = (
+        pd.concat(daily_preds, ignore_index=True)
+        .sort_values("run_init")
+        .drop_duplicates(subset=["station_id", "obs_date"], keep="last")
+    )
+
+    # Filter strictly observed IMD values relative to current forecast init time
+    imd_sub = imd[imd["wmo_id"].isin(inv_wmo.keys())].copy()
+    imd_sub["station_id"] = imd_sub["wmo_id"].map(lambda w: inv_wmo[w][0])
+    # Expand if multiple forecast stations share one WMO observatory
+    extra_rows = []
+    for wid, sids in inv_wmo.items():
+        if len(sids) > 1:
+            base_rows = imd_sub[imd_sub["wmo_id"] == wid]
+            for sid in sids[1:]:
+                cp = base_rows.copy()
+                cp["station_id"] = sid
+                extra_rows.append(cp)
+    if extra_rows:
+        imd_sub = pd.concat([imd_sub] + extra_rows, ignore_index=True)
+
+    joined = pred_days.merge(
+        imd_sub[["station_id", "obs_date", "tmin_c", "tmax_c", "obs_hour_utc"]],
+        on=["station_id", "obs_date"],
+        how="inner",
+    )
+    if joined.empty:
+        return out, {"stations_adjusted": 0, "matched_station_days": 0}
+
+    # Only allow Tmin up to today (if past 06 UTC), and Tmax strictly prior day (or today if 12 UTC)
+    joined["obs_dt"] = pd.to_datetime(joined["obs_date"])
+    today_dt = pd.to_datetime(today_ist_str)
+    joined["age_days"] = (today_dt - joined["obs_dt"]).dt.days.clip(lower=0).astype(np.float64)
+    joined = joined[joined["age_days"] <= 30.0]
+
+    delta_min_map: dict[str, float] = {}
+    delta_max_map: dict[str, float] = {}
+    decay = np.log(2.0) / half_life_days
+
+    for sid, grp in joined.groupby("station_id"):
+        w = np.exp(-decay * grp["age_days"].to_numpy(dtype=np.float64))
+        # Morning Tmin residual (pred_min - imd_tmin) -> correction = -shrunk_bias
+        ok_min = grp["tmin_c"].notna() & ((grp["obs_date"] < today_ist_str) | (init_max.hour >= 6))
+        if ok_min.any():
+            wm = w[ok_min.to_numpy()]
+            em = (grp.loc[ok_min, "pred_min"] - grp.loc[ok_min, "tmin_c"]).to_numpy(dtype=np.float64)
+            wsum = float(wm.sum())
+            if wsum > 0:
+                bias_m = float((wm * em).sum() / wsum)
+                corr_m = -bias_m * (wsum / (wsum + shrink_k))
+                delta_min_map[str(sid)] = float(np.clip(corr_m, -7.0, 7.0))
+
+        # Afternoon Tmax residual (only finalized 12 UTC same-day or strictly prior days)
+        ok_max = grp["tmax_c"].notna() & ((grp["obs_date"] < today_ist_str) | (grp["obs_hour_utc"] >= 12))
+        if ok_max.any():
+            wx = w[ok_max.to_numpy()]
+            ex = (grp.loc[ok_max, "pred_max"] - grp.loc[ok_max, "tmax_c"]).to_numpy(dtype=np.float64)
+            wsum = float(wx.sum())
+            if wsum > 0:
+                bias_x = float((wx * ex).sum() / wsum)
+                corr_x = -bias_x * (wsum / (wsum + shrink_k))
+                delta_max_map[str(sid)] = float(np.clip(corr_x, -5.0, 5.0))
+
+    if not delta_min_map and not delta_max_map:
+        return out, {"stations_adjusted": 0, "matched_station_days": int(len(joined))}
+
+    # Apply smooth diurnal-cosine-shaped residual across 3-hourly steps
+    out = out.copy()
+    vt_ist_out = pd.to_datetime(out["valid_time_utc"], utc=True) + pd.Timedelta(hours=5, minutes=30)
+    hour_ist = vt_ist_out.dt.hour.to_numpy(dtype=np.float64) + vt_ist_out.dt.minute.to_numpy(dtype=np.float64) / 60.0
+    cos_phase = np.cos(2.0 * np.pi * (hour_ist - 15.0) / 24.0)
+    w_max = 0.5 * (1.0 + cos_phase)
+    w_min = 0.5 * (1.0 - cos_phase)
+
+    dmin_arr = np.array([delta_min_map.get(str(s), 0.0) for s in out["station_id"]], dtype=np.float64)
+    dmax_arr = np.array([delta_max_map.get(str(s), 0.0) for s in out["station_id"]], dtype=np.float64)
+    adj = w_min * dmin_arr + w_max * dmax_arr
+
+    out["imd_minmax_delta_t2m"] = adj
+    out["pred_t2m_mean"] = out["pred_t2m_mean"].to_numpy(dtype=np.float64) + adj
+    for qcol in ("pred_t2m_p10", "pred_t2m_p50", "pred_t2m_p90"):
+        if qcol in out.columns:
+            out[qcol] = out[qcol].to_numpy(dtype=np.float64) + adj
+
+    stats = {
+        "stations_adjusted": len(set(delta_min_map) | set(delta_max_map)),
+        "matched_station_days": int(len(joined)),
+        "mean_abs_delta_min": round(float(np.mean([abs(v) for v in delta_min_map.values()])), 2) if delta_min_map else 0.0,
+        "shimla_delta_min": round(delta_min_map.get("IN_SLV", 0.0), 2),
+        "amritsar_delta_min": round(delta_min_map.get("IN_ASR", 0.0), 2),
+        "mukteshwar_delta_min": round(delta_min_map.get("IN_MUK", 0.0), 2),
+    }
+    return out, stats
+
+
 def run_live_inference() -> tuple[pd.DataFrame, pd.DataFrame]:
     """Run 7-day 3-hourly inference over live multi-model forecasts & compute detailed products."""
     ensure_dirs()
@@ -180,10 +349,23 @@ def run_live_inference() -> tuple[pd.DataFrame, pd.DataFrame]:
             float(out["station_cal_delta_t2m"].abs().mean()),
         )
 
-    # Stage 3: AIFS-Anchored Consensus Rain + Plains Lone-Spike Anti-False-Alarm Gate
+    # Stage 2B: Causal Daily IMD/WMO GTS Tmin/Tmax Feedback (closes Shimla/Mukteshwar blind spots)
+    out, imd_fb = _apply_imd_daily_minmax_feedback(out, stations_df)
+    if imd_fb.get("stations_adjusted", 0) > 0:
+        logger.info(
+            "Applied daily IMD/WMO Tmin/Tmax feedback: %d stations (%d station-days, mean|Δmin|=%.2f°C, SLV=%+.2f°C, ASR=%+.2f°C, MUK=%+.2f°C)",
+            imd_fb["stations_adjusted"],
+            imd_fb["matched_station_days"],
+            imd_fb["mean_abs_delta_min"],
+            imd_fb["shimla_delta_min"],
+            imd_fb["amritsar_delta_min"],
+            imd_fb["mukteshwar_delta_min"],
+        )
+
+    # Stage 3: ICON-Anchored Consensus Rain + Plains Lone-Spike Anti-False-Alarm Gate
     out = _apply_aifs_consensus_rain(out)
     logger.info(
-        "Applied AIFS-anchored consensus rain blend (7d total across 25 stations: %.1f -> %.1f mm)",
+        "Applied ICON-anchored consensus rain blend (7d total across 25 stations: %.1f -> %.1f mm)",
         float(out["pred_precip_3h_stage1"].sum()),
         float(out["pred_precip_3h"].sum()),
     )
