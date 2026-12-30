@@ -115,7 +115,14 @@ def _point_in_ring(lon: float, lat: float, ring: list[tuple[float, float]]) -> b
     return inside
 
 
-def _locate_nw_state(lat: float, lon: float) -> str | None:
+STATION_STATE_OVERRIDES = {
+    "42104": "Himachal Pradesh",  # Nahan sits on HP/HR border vertex
+}
+
+
+def _locate_nw_state(lat: float, lon: float, wmo_id: str | None = None) -> str | None:
+    if wmo_id and wmo_id in STATION_STATE_OVERRIDES:
+        return STATION_STATE_OVERRIDES[wmo_id]
     for nm, poly in _load_nw_state_polys():
         if _point_in_ring(lon, lat, poly[0]):
             return nm
@@ -247,6 +254,29 @@ def build_daily_tweets(obs_date_label: str, records: list[dict[str, Any]]) -> di
         hdr = f"🌧️ Top 24h Rain — NW India ({obs_date_label})"
         txt = _format_tweet(hdr, wet[:8], "rain_24h_mm", " mm", footer)
         tweets["rain_24h"] = {"label": "rain_24h", "title": hdr, "text": txt, "chars": len(txt)}
+
+    # Dedicated Delhi IMD observatories tweet (sorted coldest min first)
+    delhi_rows = sorted(
+        [r for r in records if r["state"] == "NCT of Delhi" and (r["tmin_c"] is not None or r["tmax_c"] is not None)],
+        key=lambda x: x["tmin_c"] if x["tmin_c"] is not None else 99.0,
+    )
+    if delhi_rows:
+        d_hdr = f"🏛️ Delhi Weather — {obs_date_label}\n(Min / Max · IMD)"
+        d_footer = "🤖 Automated · IMD/WMO · #DelhiWeather"
+        d_lines = [d_hdr, ""]
+        for r in delhi_rows:
+            nm = r["station_name"]
+            nm = nm.replace("New Delhi / ", "").replace("New Delhi (", "").replace("Delhi (", "").replace(")", "").strip()
+            t_lo = f"{r['tmin_c']:.1f}°" if r["tmin_c"] is not None else "—"
+            t_hi = f"{r['tmax_c']:.1f}°C" if r["tmax_c"] is not None else "—"
+            rain = f" · {r['rain_24h_mm']:.1f}mm" if (r["rain_24h_mm"] or 0.0) >= 0.1 else ""
+            cand = f"• {nm}: {t_lo} / {t_hi}{rain}"
+            if len("\n".join(d_lines + [cand, "", d_footer])) > 278:
+                break
+            d_lines.append(cand)
+        d_lines.extend(["", d_footer])
+        d_txt = "\n".join(d_lines)
+        tweets["delhi"] = {"label": "delhi", "title": f"🏛️ Delhi Weather — {obs_date_label}", "text": d_txt, "chars": len(d_txt)}
     return tweets
 
 
@@ -286,7 +316,7 @@ def _parse_ogimet_html(html: str, obs_date_str: str, obs_hour_utc: int) -> list[
         lon = int(lo_d) + int(lo_m) / 60.0 + int(lo_s or 0) / 3600.0
         if not (23.4 <= lat <= 37.6 and 68.0 <= lon <= 84.8):
             continue
-        state = _locate_nw_state(lat, lon)
+        state = _locate_nw_state(lat, lon, wmo_id=wmo)
         if not state:
             continue
 

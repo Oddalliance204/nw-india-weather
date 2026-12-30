@@ -3,5 +3,4 @@ Date,Station,WMO_ID,Elev_m,Tier,Min_C,Max_C,Avg_C,Rain_24h_mm,RH_pct,Wind_kmh,Wi
 2026-12-30,Chandigarh,42105,347,plains,5.4,17.0,10.1,0.0,81.0,4.4,NW,6
 2026-12-30,Hissar,42131,209,plains,4.4,16.1,9.6,0.0,80.0,3.0,WNW,6
 2026-12-30,Karnal,42137,248,plains,4.0,16.2,10.1,0.0,,,----,6
-2026-12-30,Nahan,42104,958,hills,6.6,18.1,12.4,0.0,75.0,0.0,CAL,6
 2026-12-30,Rohtak,42176,219,plains,5.0,15.7,10.3,0.0,75.0,3.7,W,6
