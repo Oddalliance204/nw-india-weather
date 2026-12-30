@@ -1,9 +1,9 @@
-name: Daily 11 AM IST Automated IMD Extremes Tweets
+name: Daily 7 PM IST IMD Extremes Refresh & Archive
 
 on:
   schedule:
-    # 05:30 UTC == 11:00 AM IST every day (after IMD 08:30 IST Tmin & 24h rain settle on GTS)
-    - cron: "30 5 * * *"
+    # 13:30 UTC == 07:00 PM IST every day (same-day 08:30 IST Tmin + 17:30 IST Tmax both finalized on 12:00 UTC GTS)
+    - cron: "30 13 * * *"
   workflow_dispatch:
 
 permissions:
@@ -44,7 +44,7 @@ jobs:
           git config user.email "nw-weather-bot@users.noreply.github.com"
           git add data/imd/daily_extremes_latest.json data/imd/daily_extremes_history.parquet data/imd/archive_by_state/ data/imd/daily_tweet_*.txt data/imd/last_tweeted_date.txt
           if ! git diff --cached --quiet; then
-            git commit -m "chore(imd): daily 11AM IST extremes archive & tweet log [skip ci]"
+            git commit -m "chore(imd): daily 7PM IST same-day extremes archive & tweet log [skip ci]"
             git pull --rebase -X theirs origin main || (git rebase --abort && exit 0)
             git push origin main || true
           fi
