@@ -25,7 +25,40 @@ logger = logging.getLogger(__name__)
 OGIMET_URL = "https://www.ogimet.com/cgi-bin/gsynres"
 EXTREMES_JSON_PATH = DATA_DIR / "imd" / "daily_extremes_latest.json"
 EXTREMES_HIST_PATH = DATA_DIR / "imd" / "daily_extremes_history.parquet"
+ARCHIVE_BY_STATE_DIR = DATA_DIR / "imd" / "archive_by_state"
 TWEETS_DIR = DATA_DIR / "imd" / "tweets"
+
+
+def state_slug(state_name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]+", "_", state_name).strip("_")
+
+
+def write_state_csv_archives(merged_df: pd.DataFrame) -> dict[str, int]:
+    """Write human-readable per-state CSV archives sorted newest date first."""
+    ARCHIVE_BY_STATE_DIR.mkdir(parents=True, exist_ok=True)
+    col_map = {
+        "obs_date": "Date",
+        "station_name": "Station",
+        "wmo_id": "WMO_ID",
+        "elev_m": "Elev_m",
+        "tier": "Tier",
+        "tmin_c": "Min_C",
+        "tmax_c": "Max_C",
+        "tavg_c": "Avg_C",
+        "rain_24h_mm": "Rain_24h_mm",
+        "rh_avg_pct": "RH_pct",
+        "wind_kmh": "Wind_kmh",
+        "wind_dir": "Wind_Dir",
+        "obs_hour_utc": "Obs_Hour_UTC",
+    }
+    keep = [c for c in col_map if c in merged_df.columns]
+    counts: dict[str, int] = {}
+    for st_name, grp in merged_df.groupby("state"):
+        out_df = grp[keep].rename(columns=col_map).sort_values(["Date", "Station"], ascending=[False, True])
+        slug = state_slug(str(st_name))
+        out_df.to_csv(ARCHIVE_BY_STATE_DIR / f"{slug}.csv", index=False)
+        counts[str(st_name)] = int(len(out_df))
+    return counts
 
 NW_STATES = {
     "Jammu & Kashmir": "J&K",
@@ -147,33 +180,73 @@ def _format_tweet(header: str, rows: list[dict[str, Any]], value_key: str, unit:
     return "\n".join(lines)
 
 
+def _short_st_name(r: dict[str, Any]) -> str:
+    raw_nm = r["station_name"].split("/")[0].strip()
+    if raw_nm.startswith("Delhi ("):
+        name = raw_nm.replace("(", "").replace(")", "")
+    else:
+        name = re.sub(r"\s*\([^)]*\)", "", raw_nm).strip()
+    if len(name) > 13:
+        name = name[:12].rstrip() + "."
+    return name
+
+
+def _format_combined_tweet(
+    title: str,
+    low_rows: list[dict[str, Any]],
+    high_rows: list[dict[str, Any]],
+    footer: str,
+) -> str:
+    """Pack BOTH Lowest Min and Highest Max into one crisp <=280-char tweet."""
+    # Try (4 low, 4 high) -> (4 low, 3 high) -> (3 low, 3 high) -> (3 low, 2 high)
+    for n_lo, n_hi in [(4, 4), (4, 3), (3, 3), (3, 2), (2, 2)]:
+        parts = [title, ""]
+        if low_rows:
+            parts.append("🥶 Lowest Min")
+            for idx, r in enumerate(low_rows[:n_lo], 1):
+                st = NW_STATES.get(r["state"], r["state"][:2].upper())
+                parts.append(f"{idx}. {_short_st_name(r)} ({st}): {r['tmin_c']:.1f}°C")
+        if high_rows:
+            parts.extend(["", "🔥 Highest Max"])
+            for idx, r in enumerate(high_rows[:n_hi], 1):
+                st = NW_STATES.get(r["state"], r["state"][:2].upper())
+                parts.append(f"{idx}. {_short_st_name(r)} ({st}): {r['tmax_c']:.1f}°C")
+        parts.extend(["", footer])
+        text = "\n".join(parts)
+        if len(text) <= 280:
+            return text
+    return "\n".join([title, "", footer])
+
+
 def build_daily_tweets(obs_date_label: str, records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Generate <=280-char automated tweet texts for Min, Max, Coldest Day & Rain."""
-    footer = "🤖 Automated · Source: IMD/WMO · #NWIndia"
+    """Generate <=280-char automated tweets:
+    1) NW India Plains (Max & Min combined in one tweet)
+    2) NW Himalayas (Max & Min combined in one tweet)
+    3) Bonus Rain tweet (only when >=1 station records >=0.5 mm)
+    """
+    footer = "🤖 Automated · IMD/WMO · #NWIndia"
     plains = [r for r in records if r["tier"] == "plains"]
     hills = [r for r in records if r["tier"] in ("hills", "high_himalaya")]
 
-    min_plains = sorted([r for r in plains if r["tmin_c"] is not None], key=lambda x: x["tmin_c"])
-    min_hills = sorted([r for r in hills if r["tmin_c"] is not None], key=lambda x: x["tmin_c"])
-    max_all = sorted([r for r in records if r["tmax_c"] is not None], key=lambda x: -x["tmax_c"])
-    cold_day_plains = sorted([r for r in plains if r["tmax_c"] is not None], key=lambda x: x["tmax_c"])
+    p_min = sorted([r for r in plains if r["tmin_c"] is not None], key=lambda x: x["tmin_c"])
+    p_max = sorted([r for r in plains if r["tmax_c"] is not None], key=lambda x: -x["tmax_c"])
+    h_min = sorted([r for r in hills if r["tmin_c"] is not None], key=lambda x: x["tmin_c"])
+    h_max = sorted([r for r in hills if r["tmax_c"] is not None], key=lambda x: -x["tmax_c"])
     wet = sorted([r for r in records if (r["rain_24h_mm"] or 0.0) >= 0.5], key=lambda x: -(x["rain_24h_mm"] or 0.0))
 
     tweets: dict[str, dict[str, Any]] = {}
-    specs = [
-        ("min_plains", f"🥶 Lowest Minimums — NW India Plains ({obs_date_label})", min_plains[:10], "tmin_c", "°C"),
-        ("min_hills", f"🏔️ Lowest Minimums — NW Himalayas ({obs_date_label})", min_hills[:10], "tmin_c", "°C"),
-        ("max_all", f"🌡️ Highest Maximums — NW India ({obs_date_label})", max_all[:10], "tmax_c", "°C"),
-        ("cold_day", f"☁️ Coldest Daytimes — NW India Plains ({obs_date_label})", cold_day_plains[:8], "tmax_c", "°C"),
-    ]
+    if p_min or p_max:
+        hdr = f"🌡️ NW India Plains — {obs_date_label}"
+        txt = _format_combined_tweet(hdr, p_min, p_max, footer)
+        tweets["plains"] = {"label": "plains", "title": hdr, "text": txt, "chars": len(txt)}
+    if h_min or h_max:
+        hdr = f"🏔️ NW Himalayas — {obs_date_label}"
+        txt = _format_combined_tweet(hdr, h_min, h_max, footer)
+        tweets["himalayas"] = {"label": "himalayas", "title": hdr, "text": txt, "chars": len(txt)}
     if wet:
-        specs.append(("rain_24h", f"🌧️ Top 24h Rainfall — NW India ({obs_date_label})", wet[:8], "rain_24h_mm", " mm"))
-
-    for key, hdr, rows, vkey, unit in specs:
-        if not rows:
-            continue
-        text = _format_tweet(hdr, rows, vkey, unit, footer)
-        tweets[key] = {"label": key, "title": hdr, "text": text, "chars": len(text)}
+        hdr = f"🌧️ Top 24h Rain — NW India ({obs_date_label})"
+        txt = _format_tweet(hdr, wet[:8], "rain_24h_mm", " mm", footer)
+        tweets["rain_24h"] = {"label": "rain_24h", "title": hdr, "text": txt, "chars": len(txt)}
     return tweets
 
 
@@ -377,7 +450,8 @@ def fetch_imd_daily_extremes(target_utc: datetime | None = None) -> dict[str, An
     else:
         merged = new_df
     merged.to_parquet(EXTREMES_HIST_PATH, index=False)
-    logger.info("Saved %d daily records & %d tweets (archive=%d rows)", len(records), len(tweets), len(merged))
+    write_state_csv_archives(merged)
+    logger.info("Saved %d daily records, per-state CSV archives & %d tweets (archive=%d rows)", len(records), len(tweets), len(merged))
     return payload
 
 

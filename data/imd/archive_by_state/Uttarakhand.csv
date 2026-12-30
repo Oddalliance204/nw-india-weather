@@ -1,0 +1,5 @@
+Date,Station,WMO_ID,Elev_m,Tier,Min_C,Max_C,Avg_C,Rain_24h_mm,RH_pct,Wind_kmh,Wind_Dir,Obs_Hour_UTC
+2026-12-30,Dehradun,42111,644,hills,8.9,18.4,12.9,4.0,90.0,3.5,W,6
+2026-12-30,Mukteshwar,42147,2311,high_himalaya,1.6,9.4,5.3,12.0,80.0,2.3,NE,6
+2026-12-30,Pantnagar,42148,233,plains,11.2,21.0,15.2,4.0,90.0,6.5,W,6
+2026-12-30,Tehri,42114,1931,high_himalaya,-0.8,8.0,5.4,11.0,78.0,5.1,WSW,6

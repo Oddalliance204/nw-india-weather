@@ -1,0 +1,4 @@
+Date,Station,WMO_ID,Elev_m,Tier,Min_C,Max_C,Avg_C,Rain_24h_mm,RH_pct,Wind_kmh,Wind_Dir,Obs_Hour_UTC
+2026-12-30,Amritsar,42071,229,plains,0.3,12.6,6.3,0.0,89.0,5.8,WNW,6
+2026-12-30,Ludhiana,42099,255,plains,4.2,17.4,10.1,0.0,73.0,5.1,NW,6
+2026-12-30,Patiala,42101,251,plains,5.0,15.5,9.6,0.0,87.0,2.5,NW,6

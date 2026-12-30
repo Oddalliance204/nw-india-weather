@@ -1,0 +1,5 @@
+Date,Station,WMO_ID,Elev_m,Tier,Min_C,Max_C,Avg_C,Rain_24h_mm,RH_pct,Wind_kmh,Wind_Dir,Obs_Hour_UTC
+2026-12-30,Delhi (Palam),42181,225,plains,2.8,16.1,11.3,0.0,76.0,16.2,WNW,6
+2026-12-30,Delhi (Safdarjung),42182,211,plains,5.2,18.5,11.4,1.0,78.0,7.9,WSW,6
+2026-12-30,New Delhi (Ridge),42184,230,plains,3.4,18.4,10.9,0.0,74.0,7.4,NW,6
+2026-12-30,New Delhi / Ayanagar,42180,273,plains,4.8,18.0,11.9,0.0,62.0,8.8,NW,6

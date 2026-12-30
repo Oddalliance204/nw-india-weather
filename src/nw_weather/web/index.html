@@ -528,11 +528,12 @@
       <div class="panel rounded p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-semibold">Ready-to-Post Daily Tweets (&le;280 chars)</h3>
-            <p class="text-[11px]" style="color: var(--ink-muted);">Generated automatically every day from official IMD/WMO recorded extremes — also saved to <code>data/imd/daily_tweet_*.txt</code> for automated X posting.</p>
+            <h3 class="text-sm font-semibold">Ready-to-Post Automated Tweets (&le;280 chars)</h3>
+            <p class="text-[11px]" style="color: var(--ink-muted);">Combined Max &amp; Min extremes — 1 tweet for <b>NW India Plains</b>, 1 tweet for <b>NW Himalayas</b> (plus bonus 24h Rain on wet days).</p>
           </div>
         </div>
         <div id="tweetCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        <div id="stateArchiveLinks" class="pt-2 border-t flex flex-wrap items-center gap-1.5 text-[11px]" style="border-color: var(--border);"></div>
       </div>
 
       <!-- Top 15 Coldest Minimums & Highest Maximums -->
@@ -2680,10 +2681,8 @@
 
       // Populate ready-to-post tweet cards
       const tweetLabels = {
-        min_plains: '🥶 Coldest Plains',
-        min_hills: '🏔️ Coldest Himalayas',
-        max_all: '🌡️ Highest Maximums',
-        cold_day: '☁️ Coldest Daytimes',
+        plains: '🌡️ NW India Plains (Max & Min)',
+        himalayas: '🏔️ NW Himalayas (Max & Min)',
         rain_24h: '🌧️ Top 24h Rainfall',
       };
       const twEntries = Object.entries(d.tweets || {});
@@ -2696,6 +2695,14 @@
           <pre class="text-[11px] mono whitespace-pre-wrap leading-snug rounded p-2 border" style="background: var(--surface); border-color: var(--border);">${tw.text.replace(/</g, '&lt;')}</pre>
           <button onclick="copyTweetText('${k}', this)" class="btn-solid rounded px-2.5 py-1 text-[11px] font-medium self-end">Copy Tweet</button>
         </div>`).join('');
+
+      // Readable per-state CSV archive download links
+      const stArch = d.state_archives || [];
+      const archLinksEl = document.getElementById('stateArchiveLinks');
+      if (archLinksEl && stArch.length) {
+        archLinksEl.innerHTML = `<span class="font-semibold mr-1" style="color: var(--ink-muted);">State Archives (by date):</span>` +
+          stArch.map(s => `<a href="/api/imd/daily-extremes/archive/${s.slug}.csv" class="btn rounded px-2 py-0.5 mono text-[10px]">↓ ${s.label} (${s.kb} KB)</a>`).join('');
+      }
 
       // Populate Top 20 Min & Top 20 Max tables
       const boardHtml = (rows, valKey, col) => `

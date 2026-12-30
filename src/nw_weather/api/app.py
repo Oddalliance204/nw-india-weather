@@ -392,7 +392,30 @@ def get_imd_daily_extremes() -> Any:
         data["archive_days"] = int(hdf["obs_date"].nunique()) if "obs_date" in hdf.columns else 1
         data["archive_rows"] = int(len(hdf))
         data["archive_kb"] = round(hist_p.stat().st_size / 1024.0, 1)
+    state_dir = DATA_DIR / "imd" / "archive_by_state"
+    if state_dir.exists():
+        data["state_archives"] = sorted(
+            [
+                {"slug": f.stem, "label": f.stem.replace("_", " "), "kb": round(f.stat().st_size / 1024.0, 1)}
+                for f in state_dir.glob("*.csv")
+            ],
+            key=lambda x: x["label"],
+        )
     return JSONResponse(data, headers={"Cache-Control": "public, max-age=600"})
+
+
+@app.get("/api/imd/daily-extremes/archive/{state_slug}.csv")
+def export_imd_extremes_state_csv(state_slug: str) -> Any:
+    """Download a single state's human-readable daily IMD extremes archive CSV (newest date first)."""
+    safe_slug = "".join(ch for ch in state_slug if ch.isalnum() or ch == "_")
+    csv_path = DATA_DIR / "imd" / "archive_by_state" / f"{safe_slug}.csv"
+    if not csv_path.exists():
+        raise HTTPException(status_code=404, detail=f"State archive not found for {safe_slug}.")
+    return FileResponse(
+        csv_path,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="nw_india_imd_{safe_slug}.csv"'},
+    )
 
 
 @app.get("/api/imd/daily-extremes/archive.csv")
