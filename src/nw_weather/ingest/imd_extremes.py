@@ -231,7 +231,7 @@ def build_daily_tweets(obs_date_label: str, records: list[dict[str, Any]]) -> di
     2) NW Himalayas (Max & Min combined in one tweet)
     3) Bonus Rain tweet (only when >=1 station records >=0.5 mm)
     """
-    footer = "🤖 Automated · IMD/WMO · #NWIndia"
+    footer = "Source: IMD/WMO"
     plains = [r for r in records if r["tier"] == "plains"]
     hills = [r for r in records if r["tier"] in ("hills", "high_himalaya")]
 
@@ -262,7 +262,7 @@ def build_daily_tweets(obs_date_label: str, records: list[dict[str, Any]]) -> di
     )
     if delhi_rows:
         d_hdr = f"🏛️ Delhi Weather — {obs_date_label}\n(Min / Max · IMD)"
-        d_footer = "🤖 Automated · IMD/WMO · #DelhiWeather"
+        d_footer = "Source: IMD/WMO"
         d_lines = [d_hdr, ""]
         for r in delhi_rows:
             nm = r["station_name"]

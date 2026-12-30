@@ -10,5 +10,6 @@
 1. Dehradun (UK): 18.4°C
 2. Shimla (HP): 18.1°C
 3. Nahan (HP): 18.1°C
+4. Bhuntar (HP): 15.4°C
 
-🤖 Automated · IMD/WMO · #NWIndia
+Source: IMD/WMO

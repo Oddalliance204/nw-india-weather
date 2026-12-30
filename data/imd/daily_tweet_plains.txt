@@ -10,5 +10,6 @@
 1. Prayagraj (UP): 26.5°C
 2. Churk (UP): 26.2°C
 3. Azamgarh (UP): 26.0°C
+4. Gorakhpur (UP): 25.7°C
 
-🤖 Automated · IMD/WMO · #NWIndia
+Source: IMD/WMO

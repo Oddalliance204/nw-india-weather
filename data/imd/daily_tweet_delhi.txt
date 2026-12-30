@@ -6,4 +6,4 @@
 • Ayanagar: 4.8° / 18.0°C
 • Safdarjung: 5.2° / 18.5°C · 1.0mm
 
-🤖 Automated · IMD/WMO · #DelhiWeather
+Source: IMD/WMO

@@ -9,4 +9,4 @@
 7. Bhuntar (HP): 5.0 mm
 8. Dehradun (UK): 4.0 mm
 
-🤖 Automated · IMD/WMO · #NWIndia
+Source: IMD/WMO
