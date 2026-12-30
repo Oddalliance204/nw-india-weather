@@ -41,6 +41,7 @@ data/imd/*
 !data/imd/daily_extremes_latest.json
 !data/imd/daily_extremes_history.parquet
 !data/imd/daily_tweet_*.txt
+!data/imd/last_tweeted_date.txt
 !data/imd/archive_by_state/
 data/imd/archive_by_state/*
 !data/imd/archive_by_state/*.csv
