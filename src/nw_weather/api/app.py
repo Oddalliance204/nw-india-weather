@@ -510,13 +510,22 @@ def refresh_imd() -> dict[str, Any]:
 
 @app.post("/api/refresh-all")
 def refresh_all() -> dict[str, Any]:
+    from nw_weather.ingest.synoptic_grid import fetch_subcontinent_wind_grid
+
     imd_df = fetch_imd_snapshot()
     surf, _ = fetch_live_forecasts(batch_size=5)
+    grid_ok = False
+    try:
+        fetch_subcontinent_wind_grid()
+        grid_ok = True
+    except Exception:
+        grid_ok = False
     f3h, _ = run_live_inference()
     return {
         "status": "ok",
         "imd_live_count": int(imd_df["imd_current_temp_c"].notna().sum()),
         "live_surface_rows": int(len(surf)),
+        "synoptic_grid_updated": grid_ok,
         "forecast_rows": int(len(f3h)),
     }
 

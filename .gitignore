@@ -28,6 +28,10 @@ data/observations/*
 data/static/*
 !data/static/india_states.geojson
 
+!data/live_forecasts/
+data/live_forecasts/*
+!data/live_forecasts/synoptic_wind_grid.json
+
 !data/verification/
 data/verification/*
 !data/verification/scorecard.json
@@ -48,6 +52,8 @@ data/imd/archive_by_state/*
 
 !data/predictions/
 data/predictions/*
+!data/predictions/forecast_7d_latest.parquet
+!data/predictions/daily_summary_latest.parquet
 !data/predictions/ledger/
 data/predictions/ledger/*
 !data/predictions/ledger/*.parquet

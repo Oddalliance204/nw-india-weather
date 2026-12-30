@@ -12,5 +12,3 @@ docs/
 tests/
 data/raw_forecasts/
 data/features/
-data/predictions/forecast_7d_latest.parquet
-data/predictions/daily_summary_latest.parquet

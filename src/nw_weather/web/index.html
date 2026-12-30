@@ -144,12 +144,12 @@
 
     <!-- Navigation & Quick Cities (single-row horizontal scroll on mobile — never stacks 5 rows!) -->
     <div class="max-w-[1520px] mx-auto px-3 sm:px-5 flex flex-col md:flex-row md:items-center md:justify-between gap-1.5 md:gap-3 border-t" style="border-color: var(--border);">
-      <nav class="flex flex-nowrap overflow-x-auto no-scrollbar whitespace-nowrap gap-5 sm:gap-6 text-xs sm:text-sm">
-        <button id="tab-forecast" onclick="switchTab('forecast')" class="tab-btn tab-active shrink-0">7-Day Forecast &amp; Map</button>
-        <button id="tab-imd" onclick="switchTab('imd')" class="tab-btn shrink-0">IMD Major Cities</button>
-        <button id="tab-extremes" onclick="switchTab('extremes')" class="tab-btn shrink-0">District Extremes &amp; Tweet</button>
-        <button id="tab-compare" onclick="switchTab('compare')" class="tab-btn shrink-0">Compare Cities</button>
-        <button id="tab-verify" onclick="switchTab('verify')" class="tab-btn shrink-0">Accuracy Scorecard</button>
+      <nav class="flex flex-nowrap overflow-x-auto no-scrollbar whitespace-nowrap gap-4 sm:gap-5 text-xs sm:text-sm shrink-0">
+        <button id="tab-forecast" onclick="switchTab('forecast')" class="tab-btn tab-active shrink-0">7-Day Forecast</button>
+        <button id="tab-imd" onclick="switchTab('imd')" class="tab-btn shrink-0">IMD Live</button>
+        <button id="tab-extremes" onclick="switchTab('extremes')" class="tab-btn shrink-0">Extremes &amp; Tweet</button>
+        <button id="tab-compare" onclick="switchTab('compare')" class="tab-btn shrink-0">Compare</button>
+        <button id="tab-verify" onclick="switchTab('verify')" class="tab-btn shrink-0">Accuracy</button>
       </nav>
       <div class="flex flex-nowrap overflow-x-auto no-scrollbar whitespace-nowrap gap-1.5 py-1.5 text-xs border-t md:border-t-0" style="border-color: var(--border);" id="quickCities"></div>
     </div>
@@ -2117,14 +2117,22 @@
 
     function render3hTable() {
       if (!currentCityPayload) return;
-      const rows = currentCityPayload.series_3h;
-      const dates = [...new Set(rows.map(r => r.ist_date))];
+      const getRowDate = (r) => {
+        if (r.ist_date) return String(r.ist_date);
+        if (r.valid_time_utc) {
+          const dt = new Date(new Date(r.valid_time_utc).getTime() + 5.5 * 3600 * 1000);
+          return Number.isNaN(dt.getTime()) ? '' : dt.toISOString().slice(0, 10);
+        }
+        return '';
+      };
+      const rows = (currentCityPayload.series_3h || []).map(r => ({ ...r, _d: getRowDate(r) }));
+      const dates = [...new Set(rows.map(r => r._d).filter(Boolean))];
 
       document.getElementById('dayFilterButtons').innerHTML =
         `<button onclick="setDayFilter('all')" class="${activeDayFilter === 'all' ? 'btn-solid' : 'btn'} px-2 py-0.5 rounded">All (${rows.length})</button>` +
         dates.slice(0, 7).map(d => `<button onclick="setDayFilter('${d}')" class="${activeDayFilter === d ? 'btn-solid' : 'btn'} px-2 py-0.5 rounded">${d.slice(5)}</button>`).join('');
 
-      const filtered = activeDayFilter === 'all' ? rows : rows.filter(r => r.ist_date === activeDayFilter);
+      const filtered = activeDayFilter === 'all' ? rows : rows.filter(r => r._d === activeDayFilter);
       document.getElementById('table3hBody').innerHTML = filtered.map(r => {
         const precipCell = (r.pred_snow_3h_cm || 0) >= 0.3
           ? `<b style="color:#1d4ed8;">❄ ${fmt(r.pred_snow_3h_cm, 1)}cm</b> <span style="color:var(--ink-muted);">(${fmt(r.pred_precip_3h,1)}mm)</span>`
@@ -2208,7 +2216,7 @@
         backgroundColor: 'transparent',
         tooltip: tooltipCfg,
         legend: { top: 2, left: 'center', data: legendNames, textStyle: { color: pal.muted, fontSize: 10 }, itemGap: 12, type: 'scroll' },
-        grid: { left: 16, right: 16, top: 54, bottom: 12, containLabel: true },
+        grid: { left: 16, right: 32, top: 54, bottom: 12, containLabel: true },
         xAxis: compactXAxis,
         yAxis: { type: 'value', name: '°C', nameGap: 12, nameTextStyle: { color: pal.muted, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
         series: tSeries,
@@ -2260,7 +2268,7 @@
         backgroundColor: 'transparent',
         tooltip: tooltipCfg,
         legend: { top: 2, left: 'center', textStyle: { color: pal.muted, fontSize: 10 }, itemGap: 12, type: 'scroll' },
-        grid: { left: 16, right: 16, top: 54, bottom: 12, containLabel: true },
+        grid: { left: 16, right: 32, top: 54, bottom: 12, containLabel: true },
         xAxis: compactXAxis,
         yAxis: [
           { type: 'value', name: 'mm/3h', nameGap: 12, nameTextStyle: { color: pal.muted, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
@@ -2275,7 +2283,7 @@
         backgroundColor: 'transparent',
         tooltip: tooltipCfg,
         legend: { top: 2, left: 'center', textStyle: { color: pal.muted, fontSize: 10 }, itemGap: 12, type: 'scroll' },
-        grid: { left: 16, right: 16, top: 54, bottom: 12, containLabel: true },
+        grid: { left: 16, right: 32, top: 54, bottom: 12, containLabel: true },
         xAxis: compactXAxis,
         yAxis: [
           { type: 'value', name: 'm/s', nameGap: 12, nameTextStyle: { color: pal.windMain, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
@@ -2590,7 +2598,7 @@
         backgroundColor: 'transparent',
         tooltip: tooltipCfg,
         legend: { top: 2, left: 'center', textStyle: { color: pal.muted, fontSize: 10 }, itemGap: 12, type: 'scroll' },
-        grid: { left: 16, right: 16, top: 54, bottom: 12, containLabel: true },
+        grid: { left: 16, right: 32, top: 54, bottom: 12, containLabel: true },
         xAxis: { type: 'category', data: dayLabels, axisLine: { lineStyle: { color: pal.border } }, axisLabel: { color: pal.muted } },
         yAxis: { type: 'value', name: 'RMSE (°C)', nameGap: 12, nameTextStyle: { color: pal.muted, fontSize: 10 }, axisLabel: { color: pal.muted, fontSize: 10 }, splitLine: { lineStyle: { color: pal.grid } } },
         series: modelDefs.map(([key, name, color, width, type]) => ({
