@@ -385,7 +385,31 @@ def get_imd_daily_extremes() -> Any:
     p = DATA_DIR / "imd" / "daily_extremes_latest.json"
     if not p.exists():
         return {"obs_date": None, "obs_date_label": "—", "station_count": 0, "records": [], "top_min": [], "top_max": [], "tweets": {}, "highlights": {}}
-    return FileResponse(p, media_type="application/json", headers={"Cache-Control": "public, max-age=600"})
+    data = json.loads(p.read_text(encoding="utf-8"))
+    hist_p = DATA_DIR / "imd" / "daily_extremes_history.parquet"
+    if hist_p.exists():
+        hdf = _read_parquet_cached(hist_p)
+        data["archive_days"] = int(hdf["obs_date"].nunique()) if "obs_date" in hdf.columns else 1
+        data["archive_rows"] = int(len(hdf))
+        data["archive_kb"] = round(hist_p.stat().st_size / 1024.0, 1)
+    return JSONResponse(data, headers={"Cache-Control": "public, max-age=600"})
+
+
+@app.get("/api/imd/daily-extremes/archive.csv")
+def export_imd_extremes_archive_csv() -> Any:
+    """Download the permanent multi-year daily IMD/WMO district extremes archive as CSV."""
+    hist_p = DATA_DIR / "imd" / "daily_extremes_history.parquet"
+    if not hist_p.exists():
+        raise HTTPException(status_code=404, detail="Daily extremes archive not initialized yet.")
+    df = _read_parquet_cached(hist_p)
+    buf = io.StringIO()
+    df.to_csv(buf, index=False)
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="nw_india_imd_daily_extremes_archive.csv"'},
+    )
 
 
 @app.get("/api/imd/major-cities")

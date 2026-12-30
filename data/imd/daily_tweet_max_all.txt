@@ -8,4 +8,4 @@
 6. Basti (UP): 25.0°C
 7. Ghazipur (UP): 25.0°C
 
-Source: IMD/WMO · #NWIndia #Weather
+🤖 Automated · Source: IMD/WMO · #NWIndia

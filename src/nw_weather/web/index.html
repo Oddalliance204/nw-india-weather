@@ -516,7 +516,10 @@
           <h2 class="text-base font-bold">Daily IMD Recorded Min &amp; Max — All NW India Districts</h2>
           <p id="extremesMeta" class="text-xs mt-0.5" style="color: var(--ink-muted);">Loading official IMD/WMO GTS synoptic records...</p>
         </div>
-        <span id="extremesCountBadge" class="tag mono shrink-0">— observatories</span>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span id="extremesCountBadge" class="tag mono">— observatories</span>
+          <a href="/api/imd/daily-extremes/archive.csv" class="btn rounded px-2.5 py-1 text-xs font-medium">↓ Archive CSV</a>
+        </div>
       </div>
 
       <div id="extremesKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
@@ -2659,7 +2662,8 @@
       }
       document.getElementById('extremesCountBadge').textContent = `${d.station_count} observatories`;
       const stBreakdown = Object.entries(d.state_counts || {}).map(([k, v]) => `${k}: ${v}`).join(' · ');
-      document.getElementById('extremesMeta').textContent = `${d.obs_date_label} (${d.obs_window_utc}) · ${d.source} · ${stBreakdown}`;
+      const archTxt = d.archive_days ? ` · Archive: ${d.archive_days} day(s) / ${d.archive_rows} rows (${d.archive_kb} KB)` : '';
+      document.getElementById('extremesMeta').textContent = `${d.obs_date_label} (${d.obs_window_utc}) · ${d.source} · ${stBreakdown}${archTxt}`;
 
       const h = d.highlights || {};
       const kpiCard = (lbl, obj, valKey, unit, accent) => `

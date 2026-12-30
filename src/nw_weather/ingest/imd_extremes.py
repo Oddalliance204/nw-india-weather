@@ -149,7 +149,7 @@ def _format_tweet(header: str, rows: list[dict[str, Any]], value_key: str, unit:
 
 def build_daily_tweets(obs_date_label: str, records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Generate <=280-char automated tweet texts for Min, Max, Coldest Day & Rain."""
-    footer = "Source: IMD/WMO · #NWIndia #Weather"
+    footer = "🤖 Automated · Source: IMD/WMO · #NWIndia"
     plains = [r for r in records if r["tier"] == "plains"]
     hills = [r for r in records if r["tier"] in ("hills", "high_himalaya")]
 
