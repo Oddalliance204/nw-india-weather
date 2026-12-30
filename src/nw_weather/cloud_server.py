@@ -14,6 +14,7 @@ from nw_weather.config import DATA_DIR, ensure_dirs
 from nw_weather.inference.predict_7d import run_live_inference
 from nw_weather.ingest.forecasts_live import fetch_live_forecasts
 from nw_weather.ingest.imd_client import fetch_imd_snapshot
+from nw_weather.ingest.imd_extremes import fetch_imd_daily_extremes
 from nw_weather.ingest.station_truth import refresh_recent_station_truth
 from nw_weather.ingest.synoptic_grid import fetch_subcontinent_wind_grid
 from nw_weather.run_cloud_cycle import _refresh_observations_incremental
@@ -27,6 +28,11 @@ def _run_refresh_cycle(include_obs: bool = True) -> None:
     try:
         logger.info("Cloud Run refresh: polling live IMD/METAR...")
         fetch_imd_snapshot()
+        try:
+            logger.info("Cloud Run refresh: fetching IMD/WMO daily district extremes...")
+            fetch_imd_daily_extremes()
+        except Exception as exc:
+            logger.warning("IMD daily district extremes skipped: %s", exc)
         if include_obs:
             try:
                 refresh_recent_station_truth(days=16)

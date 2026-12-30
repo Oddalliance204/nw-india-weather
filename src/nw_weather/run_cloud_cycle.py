@@ -23,6 +23,7 @@ from nw_weather.export_static import export_static_bundle
 from nw_weather.inference.predict_7d import run_live_inference
 from nw_weather.ingest.forecasts_live import fetch_live_forecasts
 from nw_weather.ingest.imd_client import fetch_imd_snapshot
+from nw_weather.ingest.imd_extremes import fetch_imd_daily_extremes
 from nw_weather.ingest.observations import fetch_observations
 from nw_weather.ingest.station_truth import refresh_recent_station_truth
 from nw_weather.ingest.synoptic_grid import fetch_subcontinent_wind_grid
@@ -54,6 +55,11 @@ def main() -> None:
     logging.info("=== [1/6] Refreshing live IMD & IMD/AAI Synoptic city observations ===")
     imd_df = fetch_imd_snapshot()
     logging.info("Live IMD/Synoptic stations reporting: %d/%d", imd_df["imd_current_temp_c"].notna().sum(), len(imd_df))
+    try:
+        ext = fetch_imd_daily_extremes()
+        logging.info("IMD/WMO daily district extremes: %d NW India observatories (%s)", ext.get("station_count", 0), ext.get("obs_date_label", "—"))
+    except Exception as exc:
+        logging.warning("IMD daily district extremes skipped: %s", exc)
 
     logging.info("=== [2/6] Catching up last 16 days of real IEM METAR station-truth readings ===")
     st_df = refresh_recent_station_truth(days=16)

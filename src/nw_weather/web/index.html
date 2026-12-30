@@ -147,6 +147,7 @@
       <nav class="flex flex-nowrap overflow-x-auto no-scrollbar whitespace-nowrap gap-5 sm:gap-6 text-xs sm:text-sm">
         <button id="tab-forecast" onclick="switchTab('forecast')" class="tab-btn tab-active shrink-0">7-Day Forecast &amp; Map</button>
         <button id="tab-imd" onclick="switchTab('imd')" class="tab-btn shrink-0">IMD Major Cities</button>
+        <button id="tab-extremes" onclick="switchTab('extremes')" class="tab-btn shrink-0">District Extremes &amp; Tweet</button>
         <button id="tab-compare" onclick="switchTab('compare')" class="tab-btn shrink-0">Compare Cities</button>
         <button id="tab-verify" onclick="switchTab('verify')" class="tab-btn shrink-0">Accuracy Scorecard</button>
       </nav>
@@ -508,6 +509,79 @@
         </div>
       </div>
     </section>
+    <!-- TAB 5: ALL NW INDIA IMD DISTRICT RECORDED EXTREMES & AUTO-TWEET LISTS -->
+    <section id="panel-extremes" class="hidden space-y-4">
+      <div class="panel rounded p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold">Daily IMD Recorded Min &amp; Max — All NW India Districts</h2>
+          <p id="extremesMeta" class="text-xs mt-0.5" style="color: var(--ink-muted);">Loading official IMD/WMO GTS synoptic records...</p>
+        </div>
+        <span id="extremesCountBadge" class="tag mono shrink-0">— observatories</span>
+      </div>
+
+      <div id="extremesKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <!-- Ready-to-Post Automated Tweet Cards (<=280 chars each) -->
+      <div class="panel rounded p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold">Ready-to-Post Daily Tweets (&le;280 chars)</h3>
+            <p class="text-[11px]" style="color: var(--ink-muted);">Generated automatically every day from official IMD/WMO recorded extremes — also saved to <code>data/imd/daily_tweet_*.txt</code> for automated X posting.</p>
+          </div>
+        </div>
+        <div id="tweetCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Top 15 Coldest Minimums & Highest Maximums -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="panel rounded p-4 space-y-2">
+          <h3 class="text-sm font-semibold">Coldest Recorded Minimums (Top 20)</h3>
+          <div id="extremesMinBoard" class="overflow-x-auto max-h-[380px] overflow-y-auto"></div>
+        </div>
+        <div class="panel rounded p-4 space-y-2">
+          <h3 class="text-sm font-semibold">Highest Recorded Maximums (Top 20)</h3>
+          <div id="extremesMaxBoard" class="overflow-x-auto max-h-[380px] overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- Full Searchable All-District Table -->
+      <div class="panel rounded p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <h3 class="text-sm font-semibold">All Available IMD NW India Districts / Observatories</h3>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="extStateFilter" onchange="renderExtremesTable()" class="btn rounded px-2 py-1 text-xs">
+              <option value="all">All States/UTs</option>
+            </select>
+            <select id="extTierFilter" onchange="renderExtremesTable()" class="btn rounded px-2 py-1 text-xs">
+              <option value="all">All Elevations</option>
+              <option value="plains">Plains (&lt;600m)</option>
+              <option value="hills">Hills (600–1499m)</option>
+              <option value="high_himalaya">High Himalayas (&ge;1500m)</option>
+            </select>
+            <input id="extSearch" oninput="renderExtremesTable()" placeholder="Search district..." class="btn rounded px-2 py-1 text-xs w-40" />
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="text-[10px] uppercase border-b sticky top-0" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
+              <tr>
+                <th class="py-2 px-2">WMO</th>
+                <th class="py-2 px-2">District / Station</th>
+                <th class="py-2 px-2">State</th>
+                <th class="py-2 px-2">Elev</th>
+                <th class="py-2 px-2">Min (°C)</th>
+                <th class="py-2 px-2">Max (°C)</th>
+                <th class="py-2 px-2">Avg (°C)</th>
+                <th class="py-2 px-2">24h Rain</th>
+                <th class="py-2 px-2">RH%</th>
+                <th class="py-2 px-2">Wind</th>
+              </tr>
+            </thead>
+            <tbody id="extAllTableBody" class="divide-y mono" style="border-color: var(--border);"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -584,13 +658,14 @@
     }
 
     function switchTab(tab) {
-      ['forecast', 'imd', 'compare', 'verify'].forEach(t => {
+      ['forecast', 'imd', 'extremes', 'compare', 'verify'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
         document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === tab);
       });
       if (tab === 'forecast' && map) setTimeout(() => { map.invalidateSize(); resizeCharts(); ensureWindAnimation(); }, 60);
       else if (windAnimRaf) { cancelAnimationFrame(windAnimRaf); windAnimRaf = null; }
       if (tab === 'imd') loadImdBoard();
+      if (tab === 'extremes') loadExtremes();
       if (tab === 'compare') loadCompare();
       if (tab === 'verify') loadVerification();
     }
@@ -2555,6 +2630,126 @@
         </tr>`).join('');
 
       setTimeout(resizeCharts, 60);
+    }
+
+    // --- Daily IMD Recorded District Extremes & Ready-to-Post Automated Tweets ---
+    let extremesData = null;
+
+    async function loadExtremes() {
+      const resp = await fetch('/api/imd/daily-extremes');
+      extremesData = await resp.json();
+      renderExtremes();
+    }
+
+    function copyTweetText(key, btnEl) {
+      const tw = extremesData?.tweets?.[key];
+      if (!tw) return;
+      navigator.clipboard.writeText(tw.text).then(() => {
+        const old = btnEl.textContent;
+        btnEl.textContent = 'Copied ✓';
+        setTimeout(() => { btnEl.textContent = old; }, 1600);
+      }).catch(() => {});
+    }
+
+    function renderExtremes() {
+      const d = extremesData;
+      if (!d || !d.records?.length) {
+        document.getElementById('extremesMeta').textContent = 'No daily IMD district extremes snapshot available yet — updates automatically on the next 6h cycle.';
+        return;
+      }
+      document.getElementById('extremesCountBadge').textContent = `${d.station_count} observatories`;
+      const stBreakdown = Object.entries(d.state_counts || {}).map(([k, v]) => `${k}: ${v}`).join(' · ');
+      document.getElementById('extremesMeta').textContent = `${d.obs_date_label} (${d.obs_window_utc}) · ${d.source} · ${stBreakdown}`;
+
+      const h = d.highlights || {};
+      const kpiCard = (lbl, obj, valKey, unit, accent) => `
+        <div class="panel rounded p-3" style="${accent ? 'border-top: 3px solid ' + accent + ';' : ''}">
+          <div class="text-[10px] uppercase tracking-wider" style="color: var(--ink-muted);">${lbl}</div>
+          <div class="text-xl font-bold mono mt-0.5">${obj ? fmt(obj[valKey], 1, unit) : '—'}</div>
+          <div class="text-[11px] truncate" style="color: var(--ink-muted);">${obj ? `${obj.station_name} (${obj.state_code})` : '—'}</div>
+        </div>`;
+      document.getElementById('extremesKpis').innerHTML =
+        kpiCard('Coldest Plain Min', h.coldest_plain, 'tmin_c', '°C', '#2563eb') +
+        kpiCard('Coldest Himalaya Min', h.coldest_hill, 'tmin_c', '°C', '#6d28d9') +
+        kpiCard('Highest Max (NW India)', h.warmest_all, 'tmax_c', '°C', '#dc2626') +
+        kpiCard('Coldest Daytime Max', h.coldest_day_plain, 'tmax_c', '°C', '#0d9488');
+
+      // Populate ready-to-post tweet cards
+      const tweetLabels = {
+        min_plains: '🥶 Coldest Plains',
+        min_hills: '🏔️ Coldest Himalayas',
+        max_all: '🌡️ Highest Maximums',
+        cold_day: '☁️ Coldest Daytimes',
+        rain_24h: '🌧️ Top 24h Rainfall',
+      };
+      const twEntries = Object.entries(d.tweets || {});
+      document.getElementById('tweetCardsGrid').innerHTML = twEntries.map(([k, tw]) => `
+        <div class="panel-subtle rounded p-3 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold">${tweetLabels[k] || k}</span>
+            <span class="text-[10px] mono" style="color: var(--ink-muted);">${tw.chars}/280</span>
+          </div>
+          <pre class="text-[11px] mono whitespace-pre-wrap leading-snug rounded p-2 border" style="background: var(--surface); border-color: var(--border);">${tw.text.replace(/</g, '&lt;')}</pre>
+          <button onclick="copyTweetText('${k}', this)" class="btn-solid rounded px-2.5 py-1 text-[11px] font-medium self-end">Copy Tweet</button>
+        </div>`).join('');
+
+      // Populate Top 20 Min & Top 20 Max tables
+      const boardHtml = (rows, valKey, col) => `
+        <table class="w-full text-left text-xs">
+          <thead class="text-[10px] uppercase border-b sticky top-0" style="background: var(--surface); border-color: var(--border); color: var(--ink-muted);">
+            <tr><th class="py-1.5 px-2">#</th><th class="py-1.5 px-2">Station</th><th class="py-1.5 px-2">State</th><th class="py-1.5 px-2">Elev</th><th class="py-1.5 px-2">${valKey === 'tmin_c' ? 'Min' : 'Max'}</th></tr>
+          </thead>
+          <tbody class="divide-y mono" style="border-color: var(--border);">
+            ${rows.slice(0, 20).map((r, i) => `
+              <tr>
+                <td class="py-1.5 px-2" style="color: var(--ink-muted);">${i + 1}</td>
+                <td class="py-1.5 px-2 font-sans font-medium">${r.station_name}</td>
+                <td class="py-1.5 px-2">${r.state_code}</td>
+                <td class="py-1.5 px-2" style="color: var(--ink-muted);">${r.elev_m}m</td>
+                <td class="py-1.5 px-2 font-bold" style="color: ${col};">${fmt(r[valKey], 1, '°C')}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+      document.getElementById('extremesMinBoard').innerHTML = boardHtml(d.top_min || [], 'tmin_c', '#2563eb');
+      document.getElementById('extremesMaxBoard').innerHTML = boardHtml(d.top_max || [], 'tmax_c', '#dc2626');
+
+      // Populate state filter dropdown once
+      const sel = document.getElementById('extStateFilter');
+      if (sel.options.length <= 1) {
+        Object.keys(d.state_counts || {}).forEach(st => {
+          const opt = document.createElement('option');
+          opt.value = st;
+          opt.textContent = `${st} (${d.state_counts[st]})`;
+          sel.appendChild(opt);
+        });
+      }
+      renderExtremesTable();
+    }
+
+    function renderExtremesTable() {
+      if (!extremesData) return;
+      const stFilter = document.getElementById('extStateFilter').value;
+      const tierFilter = document.getElementById('extTierFilter').value;
+      const q = (document.getElementById('extSearch').value || '').trim().toLowerCase();
+      const rows = (extremesData.records || []).filter(r => {
+        if (stFilter !== 'all' && r.state !== stFilter) return false;
+        if (tierFilter !== 'all' && r.tier !== tierFilter) return false;
+        if (q && !r.station_name.toLowerCase().includes(q) && !r.state.toLowerCase().includes(q) && !r.wmo_id.includes(q)) return false;
+        return true;
+      });
+      document.getElementById('extAllTableBody').innerHTML = rows.map(r => `
+        <tr>
+          <td class="py-1.5 px-2" style="color: var(--ink-muted);">${r.wmo_id}</td>
+          <td class="py-1.5 px-2 font-sans font-medium">${r.station_name}</td>
+          <td class="py-1.5 px-2">${r.state_code}</td>
+          <td class="py-1.5 px-2" style="color: var(--ink-muted);">${r.elev_m}m</td>
+          <td class="py-1.5 px-2 font-bold" style="color: #2563eb;">${fmt(r.tmin_c, 1, '°')}</td>
+          <td class="py-1.5 px-2 font-bold" style="color: #dc2626;">${fmt(r.tmax_c, 1, '°')}</td>
+          <td class="py-1.5 px-2">${fmt(r.tavg_c, 1, '°')}</td>
+          <td class="py-1.5 px-2">${(r.rain_24h_mm || 0) >= 0.1 ? fmt(r.rain_24h_mm, 1, ' mm') : '—'}</td>
+          <td class="py-1.5 px-2">${fmt(r.rh_avg_pct, 0, '%')}</td>
+          <td class="py-1.5 px-2">${r.wind_kmh !== null ? `${fmt(r.wind_kmh, 0)} ${r.wind_dir || ''}` : '—'}</td>
+        </tr>`).join('');
     }
 
     initMap();

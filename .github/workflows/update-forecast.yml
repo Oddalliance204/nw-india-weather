@@ -40,7 +40,7 @@ jobs:
         run: |
           git config user.name "nw-weather-bot"
           git config user.email "nw-weather-bot@users.noreply.github.com"
-          git add data/predictions/ledger/ data/verification/live_ledger_report.json data/imd/imd_history.parquet data/imd/imd_live_latest.parquet data/observations/station_truth_3h.parquet data/observations/obs_3h.parquet
+          git add data/predictions/ledger/ data/verification/live_ledger_report.json data/imd/imd_history.parquet data/imd/imd_live_latest.parquet data/imd/daily_extremes_latest.json data/imd/daily_extremes_history.parquet data/imd/daily_tweet_*.txt data/observations/station_truth_3h.parquet data/observations/obs_3h.parquet
           if ! git diff --cached --quiet; then
             git commit -m "chore(ledger): autonomous 6h forecast & verification update [skip ci]"
             git pull --rebase -X theirs origin main || (git rebase --abort && exit 0)

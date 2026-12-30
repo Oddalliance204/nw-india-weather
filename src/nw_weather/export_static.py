@@ -40,6 +40,7 @@ def _adapt_html_for_static_hosting(html: str) -> str:
         ("fetch('/api/synoptic-wind-grid')", "fetch('/api/synoptic-wind-grid.json')"),
         ("fetch(`/api/forecast/${stationId}`)", "fetch(`/api/forecast/${stationId}.json?_=` + Date.now(), { cache: 'no-store' })"),
         ("fetch('/api/imd/major-cities')", "fetch('/api/imd/major-cities.json?_=' + Date.now(), { cache: 'no-store' })"),
+        ("fetch('/api/imd/daily-extremes')", "fetch('/api/imd/daily-extremes.json?_=' + Date.now(), { cache: 'no-store' })"),
         ("fetch('/api/verification')", "fetch('/api/verification.json')"),
         ("fetch('/api/live-ledger')", "fetch('/api/live-ledger.json')"),
         ("fetch('/api/station-calibration')", "fetch('/api/station-calibration.json')"),
@@ -82,6 +83,7 @@ def export_static_bundle() -> tuple[Path, Path]:
         ("/api/live-ledger", "api/live-ledger.json"),
         ("/api/station-calibration", "api/station-calibration.json"),
         ("/api/imd/major-cities", "api/imd/major-cities.json"),
+        ("/api/imd/daily-extremes", "api/imd/daily-extremes.json"),
     ]:
         r = client.get(route)
         r.raise_for_status()

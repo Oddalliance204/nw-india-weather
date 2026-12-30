@@ -38,6 +38,9 @@ data/verification/*
 data/imd/*
 !data/imd/imd_history.parquet
 !data/imd/imd_live_latest.parquet
+!data/imd/daily_extremes_latest.json
+!data/imd/daily_extremes_history.parquet
+!data/imd/daily_tweet_*.txt
 
 !data/predictions/
 data/predictions/*

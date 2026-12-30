@@ -379,6 +379,15 @@ def compare_stations(a: str = Query("IN_DEL_SAF"), b: str = Query("IN_SXR")) -> 
     }
 
 
+@app.get("/api/imd/daily-extremes")
+def get_imd_daily_extremes() -> Any:
+    """Serve daily recorded IMD/WMO Min & Max across all NW India districts + tweet texts."""
+    p = DATA_DIR / "imd" / "daily_extremes_latest.json"
+    if not p.exists():
+        return {"obs_date": None, "obs_date_label": "—", "station_count": 0, "records": [], "top_min": [], "top_max": [], "tweets": {}, "highlights": {}}
+    return FileResponse(p, media_type="application/json", headers={"Cache-Control": "public, max-age=600"})
+
+
 @app.get("/api/imd/major-cities")
 def get_imd_major_cities() -> dict[str, Any]:
     imd_df = load_cached_imd(max_age_minutes=5)
