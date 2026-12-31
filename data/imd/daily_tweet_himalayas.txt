@@ -1,15 +1,15 @@
-🏔️ NW Himalayas — 30 Dec 2026
+🏔️ NW Himalayas — 31 Dec 2026
 
 🥶 Lowest Min
-1. Leh (LA): -18.2°C
-2. Gulmarg (J&K): -13.0°C
-3. Pahalgam (J&K): -13.0°C
-4. Kupwara (J&K): -9.8°C
+1. Leh (LA): -15.9°C
+2. Gulmarg (J&K): -9.9°C
+3. Pahalgam (J&K): -6.0°C
+4. Kupwara (J&K): -5.0°C
 
 🔥 Highest Max
 1. Dehradun (UK): 22.0°C
-2. Shimla (HP): 18.1°C
-3. Nahan (HP): 18.1°C
-4. Kangra (HP): 18.0°C
+2. Kangra (HP): 18.0°C
+3. Nahan (HP): 17.9°C
+4. Solan (HP): 17.0°C
 
 Source: IMD/WMO
