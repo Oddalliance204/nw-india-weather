@@ -1,9 +1,9 @@
 🏛️ Delhi Weather — 01 Jan 2027
 (Min / Max · IMD)
 
-• Palam: 4.8° / 17.7°C
-• Ridge: 5.4° / 18.3°C
-• Ayanagar: 5.5° / 18.6°C
-• Safdarjung: 6.4° / 18.6°C
+• Palam: 4.8° / 18.7°C
+• Ridge: 5.4° / 21.2°C
+• Ayanagar: 5.5° / 21.2°C
+• Safdarjung: 6.4° / 21.3°C
 
 Source: IMD/WMO

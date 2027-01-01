@@ -1,8 +1,8 @@
 Date,Station,WMO_ID,Elev_m,Tier,Min_C,Max_C,Avg_C,Rain_24h_mm,RH_pct,Wind_kmh,Wind_Dir,Obs_Hour_UTC
-2027-01-01,Dehradun,42111,644,hills,8.4,21.8,14.2,0.0,81.0,2.5,SW,6
-2027-01-01,Mukteshwar,42147,2311,high_himalaya,5.0,16.6,9.9,0.0,44.0,1.4,SW,6
-2027-01-01,Pantnagar,42148,233,plains,6.6,18.3,13.4,0.0,90.0,4.2,W,6
-2027-01-01,Tehri,42114,1931,high_himalaya,3.1,15.0,9.7,0.0,52.0,3.2,WNW,6
+2027-01-01,Dehradun,42111,644,hills,8.4,24.4,14.4,0.0,78.0,1.9,W,12
+2027-01-01,Mukteshwar,42147,2311,high_himalaya,5.0,16.6,9.9,0.0,41.0,0.0,CAL,12
+2027-01-01,Pantnagar,42148,233,plains,6.6,19.6,13.6,0.0,87.0,4.6,SW,12
+2027-01-01,Tehri,42114,1931,high_himalaya,3.1,18.0,10.0,0.0,47.0,2.3,NW,12
 2026-12-31,Dehradun,42111,644,hills,10.7,22.0,15.3,2.0,79.0,3.0,WSW,12
 2026-12-31,Mukteshwar,42147,2311,high_himalaya,4.6,16.6,10.0,8.0,41.0,1.4,SW,12
 2026-12-31,Pantnagar,42148,233,plains,9.0,19.5,14.4,2.0,89.0,4.6,W,12
