@@ -1,15 +1,15 @@
-🏔️ NW Himalayas — 31 Dec 2026
+🏔️ NW Himalayas — 01 Jan 2027
 
 🥶 Lowest Min
-1. Leh (LA): -15.9°C
-2. Gulmarg (J&K): -9.9°C
-3. Pahalgam (J&K): -6.0°C
-4. Kupwara (J&K): -5.0°C
+1. Leh (LA): -16.2°C
+2. Gulmarg (J&K): -8.6°C
+3. Qazigund (J&K): -8.3°C
+4. Kupwara (J&K): -7.9°C
 
 🔥 Highest Max
-1. Dehradun (UK): 22.0°C
-2. Kangra (HP): 18.7°C
-3. Mandi (HP): 18.6°C
-4. Sundernagar (HP): 18.6°C
+1. Dehradun (UK): 21.8°C
+2. Solan (HP): 19.5°C
+3. Kangra (HP): 18.7°C
+4. Mandi (HP): 18.6°C
 
 Source: IMD/WMO
