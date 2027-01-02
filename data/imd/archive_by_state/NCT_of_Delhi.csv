@@ -1,4 +1,8 @@
 Date,Station,WMO_ID,Elev_m,Tier,Min_C,Max_C,Avg_C,Rain_24h_mm,RH_pct,Wind_kmh,Wind_Dir,Obs_Hour_UTC
+2027-01-02,Delhi (Palam),42181,225,plains,6.2,18.7,13.7,0.0,63.0,10.9,W,6
+2027-01-02,Delhi (Safdarjung),42182,211,plains,7.3,21.3,13.3,0.0,75.0,6.7,WSW,6
+2027-01-02,New Delhi (Ridge),42184,230,plains,6.6,21.2,15.2,0.0,57.0,6.5,NW,6
+2027-01-02,New Delhi / Ayanagar,42180,273,plains,,21.2,,0.0,54.0,5.6,----,6
 2027-01-01,Delhi (Palam),42181,225,plains,4.8,18.7,12.8,0.0,65.0,11.6,W,12
 2027-01-01,Delhi (Safdarjung),42182,211,plains,6.4,21.3,12.6,0.0,76.0,6.5,WSW,12
 2027-01-01,New Delhi (Ridge),42184,230,plains,5.4,21.2,13.9,0.0,56.0,8.3,NW,12

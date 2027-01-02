@@ -1,15 +1,15 @@
-🌡️ NW India Plains — 01 Jan 2027
+🌡️ NW India Plains — 02 Jan 2027
 
 🥶 Lowest Min
-1. Sikar (RJ): 0.5°C
-2. Churu (RJ): 2.4°C
-3. Bhilwara (RJ): 2.8°C
-4. Pilani (RJ): 3.1°C
+1. Bansthali Vi. (RJ): 3.1°C
+2. Erinpura (RJ): 4.8°C
+3. Churu (RJ): 4.9°C
+4. Sikar (RJ): 5.0°C
 
 🔥 Highest Max
 1. Barmer (RJ): 26.4°C
 2. Chittorgarh (RJ): 26.4°C
 3. Jodhpur (RJ): 26.0°C
-4. Erinpura (RJ): 25.6°C
+4. Ajmer (RJ): 25.0°C
 
 Source: IMD/WMO
